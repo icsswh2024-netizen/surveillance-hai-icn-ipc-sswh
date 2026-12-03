@@ -52,7 +52,113 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('IC Tools')
     .addItem('จับคู่ประสิทธิภาพเฝ้าระวัง (ตรง/ไม่ตรง/ไม่รายงาน)', 'smMatchSurveillance')
     .addItem('จับคู่ผลการวินิจฉัย ↔ HAI (ฟอร์มสงสัย)', 'smMatchResult')
+    .addSeparator()
+    .addItem('🔄 รวมตัวหารปีงบ → ตัวหาร-ปีงบ (อุปกรณ์+วันนอน+op)', 'smBuildDenominator')
     .addToUi();
+}
+
+// ===================================================================
+// รวมตัวหารรายเดือนจากแท็บหอ (ฟอร์มหัตถการ) → ตัวหาร-<ปีงบ>
+//   • อุปกรณ์ (CAUTI/VAP/CLABSI/BSI/HAP) = เขียนค่าจากแท็บหอ
+//   • วันนอน (H) = สูตรดึง 'วันนอนจริง-<ปีงบ>'
+//   • op + แผล 1-4 (Z,AA-AD) = สูตรดึง 'OPR-1-<ปีงบ>'
+//   กดเมื่อไหร่ก็รีเฟรชล่าสุด (เขียนทับทั้งหมด)
+// ===================================================================
+var SMB = {
+  WARD_TABS: {FMW:'fmw', MMW:'mmw', ICU:'icu', SU:'su', Cohort:'cohort', FSW:'fsw', PED:'pew',
+              MSW:'msw', OBW:'obw', NICU:'nicu', PW61:'pw1', PW62:'pw2', PW63:'pw3', PW64:'pw4',
+              PW5:'pw5', psy:'psy', SICU:'sicu'},
+  MON: {'ตุลาคม':10,'พฤศจิกายน':11,'ธันวาคม':12,'มกราคม':1,'กุมภาพันธ์':2,'มีนาคม':3,
+        'เมษายน':4,'พฤษภาคม':5,'มิถุนายน':6,'กรกฎาคม':7,'สิงหาคม':8,'กันยายน':9}
+};
+function smbNum_(v) { var m = String(v == null ? '' : v).match(/-?\d+/); return m ? parseInt(m[0], 10) : 0; }
+function smbQuarter_(m) { return [10,11,12].indexOf(m) >= 0 ? 1 : [1,2,3].indexOf(m) >= 0 ? 2 : [4,5,6].indexOf(m) >= 0 ? 3 : 4; }
+// ปีงบของรายงาน: เดือน(ไทย) + Timestamp → ปีงบ พ.ศ.
+function smbFyOf_(m, ts) {
+  if (!(ts instanceof Date) || isNaN(ts)) return 0;
+  var ty = ts.getFullYear(), tm = ts.getMonth() + 1;
+  var cy = (m <= tm) ? ty : ty - 1;        // ปีปฏิทินของเดือนรายงาน (ส่งหลังเดือนนั้น)
+  var be = cy + 543;
+  return (m >= 10) ? be + 1 : be;          // ต.ค.-ธ.ค. = ปีงบถัดไป
+}
+function smBuildDenominator() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var fy = smCurrentFyBE_();                // ปีงบปัจจุบัน
+  var out = ss.getSheetByName('ตัวหาร-' + fy);
+  if (!out) { ui.alert('ไม่พบแท็บ "ตัวหาร-' + fy + '"'); return; }
+
+  // เก็บค่าอุปกรณ์ล่าสุดต่อ (หอ, เดือน)
+  var data = {}, warn = [];
+  Object.keys(SMB.WARD_TABS).forEach(function (tab) {
+    var sh = ss.getSheetByName(tab);
+    if (!sh || sh.getLastRow() < 2) return;
+    var code = SMB.WARD_TABS[tab];
+    var rng = sh.getRange(2, 1, sh.getLastRow() - 1, 17).getValues();
+    rng.forEach(function (r) {
+      var ts = r[0], m = SMB.MON[String(r[2]).trim()];
+      if (!m) return;
+      if (smbFyOf_(m, ts) !== fy) return;             // เฉพาะปีงบนี้
+      var key = code + '|' + m;
+      var cur = data[key];
+      var tsNum = (ts instanceof Date) ? ts.getTime() : 0;
+      if (cur && cur._ts > tsNum) return;             // เก็บแถวล่าสุด (Timestamp มากสุด)
+      data[key] = {
+        _ts: tsNum, code: code, month: m,
+        CAUTI1: smbNum_(r[5]), CAUTI2: smbNum_(r[6]),
+        VAP1: smbNum_(r[7]), VAP2: smbNum_(r[8]),
+        HAP1: smbNum_(r[9]), HAP2: smbNum_(r[10]),       // ET/TT ไม่ใส่เครื่อง → HAP
+        CLABSI1: smbNum_(r[11]), CLABSI2: smbNum_(r[12]), // CVC → CLABSI
+        BSI1: smbNum_(r[13]), BSI2: smbNum_(r[14]),       // สารน้ำ
+        BSI3: smbNum_(r[15]), BSI4: smbNum_(r[16])        // NSS Lock
+      };
+    });
+  });
+
+  var keys = Object.keys(data);
+  if (!keys.length) { ui.alert('ไม่พบข้อมูลหัตถการของปีงบ ' + fy + ' ในแท็บหอ'); return; }
+  // เรียงตามเดือน (ตามปีงบ ต.ค.→ก.ย.) แล้วตามหอ
+  var fmo = [10,11,12,1,2,3,4,5,6,7,8,9];
+  keys.sort(function (a, b) {
+    var da = data[a], db = data[b];
+    return fmo.indexOf(da.month) - fmo.indexOf(db.month) || (da.code < db.code ? -1 : 1);
+  });
+
+  // ล้างข้อมูลเดิม (เก็บหัว) แล้วเขียนใหม่
+  var lastCol = out.getLastColumn();
+  if (out.getLastRow() > 1) out.getRange(2, 1, out.getLastRow() - 1, Math.max(lastCol, 30)).clearContent();
+
+  var rows = [], formulas = [];
+  keys.forEach(function (k, i) {
+    var d = data[k], rN = i + 2;
+    // A..T : No,Unit,Unit2,PCT,Year,Quater,Month,วันนอน(สูตร),CAUTI1,CAUTI2,VAP1,VAP2,HAP1,HAP2,CLABSI1,CLABSI2,BSI1,BSI2,BSI3,BSI4
+    rows.push(['', d.code, '', '', fy, smbQuarter_(d.month), d.month,
+               '',   // H วันนอน → เติมสูตรทีหลัง
+               d.CAUTI1, d.CAUTI2, d.VAP1, d.VAP2, d.HAP1, d.HAP2, d.CLABSI1, d.CLABSI2, d.BSI1, d.BSI2, d.BSI3, d.BSI4]);
+  });
+  out.getRange(2, 1, rows.length, 20).setValues(rows);
+
+  // ใส่สูตร วันนอน (H) + op/แผล (Z,AA-AD) ให้ทุกแถว
+  var fH = [], fOp = [];
+  for (var i = 0; i < rows.length; i++) {
+    var rN = i + 2;
+    fH.push(["=IFERROR(INDEX('วันนอนจริง-" + fy + "'!$E:$P,MATCH($B" + rN + ",'วันนอนจริง-" + fy + "'!$C:$C,0),$G" + rN + "),\"\")"]);
+    fOp.push([
+      "=IFERROR(INDEX('OPR-1-" + fy + "'!$C:$N,MATCH($B" + rN + ",'OPR-1-" + fy + "'!$B:$B,0),$G" + rN + "),\"\")",
+      "=IFERROR(SUMIFS(INDEX('OPR-1-" + fy + "'!$C:$N,0,$G" + rN + "),'OPR-1-" + fy + "'!$A:$A,$B" + rN + ",'OPR-1-" + fy + "'!$B:$B,1),\"\")",
+      "=IFERROR(SUMIFS(INDEX('OPR-1-" + fy + "'!$C:$N,0,$G" + rN + "),'OPR-1-" + fy + "'!$A:$A,$B" + rN + ",'OPR-1-" + fy + "'!$B:$B,2),\"\")",
+      "=IFERROR(SUMIFS(INDEX('OPR-1-" + fy + "'!$C:$N,0,$G" + rN + "),'OPR-1-" + fy + "'!$A:$A,$B" + rN + ",'OPR-1-" + fy + "'!$B:$B,3),\"\")",
+      "=IFERROR(SUMIFS(INDEX('OPR-1-" + fy + "'!$C:$N,0,$G" + rN + "),'OPR-1-" + fy + "'!$A:$A,$B" + rN + ",'OPR-1-" + fy + "'!$B:$B,4),\"\")"
+    ]);
+  }
+  out.getRange(2, 8, fH.length, 1).setFormulas(fH);     // H
+  out.getRange(2, 26, fOp.length, 5).setFormulas(fOp);  // Z..AD (op + แผล1-4)
+
+  var months = {}; keys.forEach(function (k) { months[data[k].month] = 1; });
+  ui.alert('รวมตัวหารปีงบ ' + fy + ' เสร็จแล้ว ✅\n' +
+    'เขียน ' + rows.length + ' แถว · ' + Object.keys(months).length + ' เดือน\n' +
+    'อุปกรณ์=ค่าจากแท็บหอ · วันนอน/op=สูตรลิงก์สด (วันนอนจริง-' + fy + ' / OPR-1-' + fy + ')' +
+    (warn.length ? '\n⚠️ ' + warn.join(' · ') : ''));
 }
 
 var SM_TITLES = /^(นาย|นางสาว|น\.?ส\.?|นาง|ด\.?ช\.?|ด\.?ญ\.?|เด็กชาย|เด็กหญิง|พระ|สามเณร|ว่าที่ร\.?ต\.?)/;
