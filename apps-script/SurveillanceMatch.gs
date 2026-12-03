@@ -58,10 +58,12 @@ function onOpen() {
 }
 
 // ===================================================================
-// รวมตัวหารรายเดือนจากแท็บหอ (ฟอร์มหัตถการ) → ตัวหาร-<ปีงบ>
-//   • อุปกรณ์ (CAUTI/VAP/CLABSI/BSI/HAP) = เขียนค่าจากแท็บหอ
-//   • วันนอน (H) = สูตรดึง 'วันนอนจริง-<ปีงบ>'
-//   • op + แผล 1-4 (Z,AA-AD) = สูตรดึง 'OPR-1-<ปีงบ>'
+// รวมตัวหารรายเดือน → ตัวหาร-<ปีงบ>
+//   โครงแถว = เดือนที่ "วันนอนพร้อมแล้ว" (ดูจาก วันนอนจริง-<ปีงบ>) × ทุกหอ
+//   → ไม่ต้องรอตึกส่งฟอร์มหัตถการครบ ข้อมูลที่พร้อมโผล่ทันที
+//   • วันนอน (H) = สูตรดึง 'วันนอนจริง-<ปีงบ>' (ลิงก์สด)
+//   • op + แผล 1-4 (Z,AA-AD) = สูตรดึง 'OPR-1-<ปีงบ>' (ลิงก์สด)
+//   • อุปกรณ์ (CAUTI/VAP/CLABSI/BSI/HAP) = ค่าจากแท็บหอ ถ้าตึกยังไม่ส่ง = 0
 //   กดเมื่อไหร่ก็รีเฟรชล่าสุด (เขียนทับทั้งหมด)
 // ===================================================================
 var SMB = {
@@ -88,7 +90,37 @@ function smBuildDenominator() {
   var out = ss.getSheetByName('ตัวหาร-' + fy);
   if (!out) { ui.alert('ไม่พบแท็บ "ตัวหาร-' + fy + '"'); return; }
 
-  // เก็บค่าอุปกรณ์ล่าสุดต่อ (หอ, เดือน)
+  // --- 1) อ่าน วันนอนจริง-<ปีงบ> เพื่อหาหอทั้งหมด + เดือนที่ "วันนอนพร้อมแล้ว" ---
+  //     (C=รหัสหอ, D=เตียง, E..P=วันนอน เดือน1..12)  → ไม่ต้องรอฟอร์มตึกครบ
+  var vn = ss.getSheetByName('วันนอนจริง-' + fy);
+  if (!vn) { ui.alert('ไม่พบแท็บ "วันนอนจริง-' + fy + '"'); return; }
+  var vnLast = vn.getLastRow();
+  var wards = [], vnByCode = {}, monthsWithData = {};
+  if (vnLast >= 6) {
+    var vnRng = vn.getRange(6, 3, vnLast - 5, 14).getValues(); // C..P
+    vnRng.forEach(function (r) {
+      var code = String(r[0]).trim();
+      if (!code) return;
+      if (wards.indexOf(code) < 0) wards.push(code);
+      var arr = [];
+      for (var m = 1; m <= 12; m++) {
+        var v = smbNum_(r[1 + m]);           // r[2]=E(เดือน1) ... r[13]=P(เดือน12)
+        arr[m] = v;
+        if (v > 0) monthsWithData[m] = true;
+      }
+      vnByCode[code] = arr;
+    });
+  }
+  var months = Object.keys(monthsWithData).map(Number);
+  if (!months.length) {
+    ui.alert('ยังไม่มีข้อมูลวันนอนในปีงบ ' + fy + '\n' +
+             'กรุณาวางข้อมูลใน "วันนอนรวมจากระบบ-2-' + fy + '" ก่อน');
+    return;
+  }
+  var fmo = [10,11,12,1,2,3,4,5,6,7,8,9];
+  months.sort(function (a, b) { return fmo.indexOf(a) - fmo.indexOf(b); });
+
+  // --- 2) อ่านอุปกรณ์จากแท็บหอ (ถ้าตึกส่งแล้ว) เก็บค่าล่าสุดต่อ (หอ, เดือน) ---
   var data = {}, warn = [];
   Object.keys(SMB.WARD_TABS).forEach(function (tab) {
     var sh = ss.getSheetByName(tab);
@@ -104,7 +136,7 @@ function smBuildDenominator() {
       var tsNum = (ts instanceof Date) ? ts.getTime() : 0;
       if (cur && cur._ts > tsNum) return;             // เก็บแถวล่าสุด (Timestamp มากสุด)
       data[key] = {
-        _ts: tsNum, code: code, month: m,
+        _ts: tsNum,
         CAUTI1: smbNum_(r[5]), CAUTI2: smbNum_(r[6]),
         VAP1: smbNum_(r[7]), VAP2: smbNum_(r[8]),
         HAP1: smbNum_(r[9]), HAP2: smbNum_(r[10]),       // ET/TT ไม่ใส่เครื่อง → HAP
@@ -115,27 +147,28 @@ function smBuildDenominator() {
     });
   });
 
-  var keys = Object.keys(data);
-  if (!keys.length) { ui.alert('ไม่พบข้อมูลหัตถการของปีงบ ' + fy + ' ในแท็บหอ'); return; }
-  // เรียงตามเดือน (ตามปีงบ ต.ค.→ก.ย.) แล้วตามหอ
-  var fmo = [10,11,12,1,2,3,4,5,6,7,8,9];
-  keys.sort(function (a, b) {
-    var da = data[a], db = data[b];
-    return fmo.indexOf(da.month) - fmo.indexOf(db.month) || (da.code < db.code ? -1 : 1);
+  // --- 3) สร้างแถว: ทุกเดือนที่มีวันนอน × ทุกหอ (ข้ามหอ-เดือนที่ยังว่างทั้งคู่) ---
+  var rows = [], nDev = 0;
+  months.forEach(function (m) {
+    wards.forEach(function (code) {
+      var vnV = (vnByCode[code] || [])[m] || 0;
+      var d = data[code + '|' + m];
+      if (vnV <= 0 && !d) return;            // หอนี้เดือนนี้ยังไม่มีวันนอนและยังไม่มีอุปกรณ์ → ข้าม
+      if (d) nDev++;
+      d = d || {};
+      // A..T : No,Unit,Unit2,PCT,Year,Quater,Month,วันนอน(สูตร),CAUTI1..BSI4
+      rows.push(['', code, '', '', fy, smbQuarter_(m), m,
+                 '',   // H วันนอน → เติมสูตรทีหลัง
+                 d.CAUTI1||0, d.CAUTI2||0, d.VAP1||0, d.VAP2||0, d.HAP1||0, d.HAP2||0,
+                 d.CLABSI1||0, d.CLABSI2||0, d.BSI1||0, d.BSI2||0, d.BSI3||0, d.BSI4||0]);
+    });
   });
+  if (!rows.length) { ui.alert('ไม่มีแถวให้เขียน (ตรวจสอบวันนอน/แท็บหอ)'); return; }
 
   // ล้างข้อมูลเดิม (เก็บหัว) แล้วเขียนใหม่
   var lastCol = out.getLastColumn();
   if (out.getLastRow() > 1) out.getRange(2, 1, out.getLastRow() - 1, Math.max(lastCol, 30)).clearContent();
 
-  var rows = [], formulas = [];
-  keys.forEach(function (k, i) {
-    var d = data[k], rN = i + 2;
-    // A..T : No,Unit,Unit2,PCT,Year,Quater,Month,วันนอน(สูตร),CAUTI1,CAUTI2,VAP1,VAP2,HAP1,HAP2,CLABSI1,CLABSI2,BSI1,BSI2,BSI3,BSI4
-    rows.push(['', d.code, '', '', fy, smbQuarter_(d.month), d.month,
-               '',   // H วันนอน → เติมสูตรทีหลัง
-               d.CAUTI1, d.CAUTI2, d.VAP1, d.VAP2, d.HAP1, d.HAP2, d.CLABSI1, d.CLABSI2, d.BSI1, d.BSI2, d.BSI3, d.BSI4]);
-  });
   out.getRange(2, 1, rows.length, 20).setValues(rows);
 
   // ใส่สูตร วันนอน (H) + op/แผล (Z,AA-AD) ให้ทุกแถว
@@ -154,10 +187,13 @@ function smBuildDenominator() {
   out.getRange(2, 8, fH.length, 1).setFormulas(fH);     // H
   out.getRange(2, 26, fOp.length, 5).setFormulas(fOp);  // Z..AD (op + แผล1-4)
 
-  var months = {}; keys.forEach(function (k) { months[data[k].month] = 1; });
+  var mNames = {10:'ต.ค.',11:'พ.ย.',12:'ธ.ค.',1:'ม.ค.',2:'ก.พ.',3:'มี.ค.',
+                4:'เม.ย.',5:'พ.ค.',6:'มิ.ย.',7:'ก.ค.',8:'ส.ค.',9:'ก.ย.'};
   ui.alert('รวมตัวหารปีงบ ' + fy + ' เสร็จแล้ว ✅\n' +
-    'เขียน ' + rows.length + ' แถว · ' + Object.keys(months).length + ' เดือน\n' +
-    'อุปกรณ์=ค่าจากแท็บหอ · วันนอน/op=สูตรลิงก์สด (วันนอนจริง-' + fy + ' / OPR-1-' + fy + ')' +
+    'เขียน ' + rows.length + ' แถว · ' + months.length + ' เดือน (' +
+    months.map(function (m) { return mNames[m] || m; }).join(', ') + ')\n' +
+    'วันนอน/op = สูตรลิงก์สด (โผล่ทันทีจาก วันนอนจริง-' + fy + ' / OPR-1-' + fy + ')\n' +
+    'อุปกรณ์ = ค่าจากแท็บหอ (' + nDev + ' แถวมีข้อมูลหัตถการ, ที่เหลือ = 0 รอตึกส่ง)' +
     (warn.length ? '\n⚠️ ' + warn.join(' · ') : ''));
 }
 
