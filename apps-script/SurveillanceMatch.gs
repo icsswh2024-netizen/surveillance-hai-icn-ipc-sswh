@@ -187,6 +187,11 @@ function smBuildDenominator() {
   out.getRange(2, 8, fH.length, 1).setFormulas(fH);     // H
   out.getRange(2, 26, fOp.length, 5).setFormulas(fOp);  // Z..AD (op + แผล1-4)
 
+  // sum BSI (U, col 21) = สารน้ำวัน(R) + NSSวัน(T) ของแถวเดียวกัน
+  var fBSI = [];
+  for (var j = 0; j < rows.length; j++) { var r2 = j + 2; fBSI.push(["=R" + r2 + "+T" + r2]); }
+  out.getRange(2, 21, fBSI.length, 1).setFormulas(fBSI);
+
   var mNames = {10:'ต.ค.',11:'พ.ย.',12:'ธ.ค.',1:'ม.ค.',2:'ก.พ.',3:'มี.ค.',
                 4:'เม.ย.',5:'พ.ค.',6:'มิ.ย.',7:'ก.ค.',8:'ส.ค.',9:'ก.ย.'};
   ui.alert('รวมตัวหารปีงบ ' + fy + ' เสร็จแล้ว ✅\n' +
