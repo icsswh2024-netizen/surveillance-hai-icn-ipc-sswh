@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04e</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04f</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9637,6 +9637,9 @@
                 'จำนวนวันคาสาย Perm', 'จำนวนวันคาสาย DLC',
                 'หน่วยไต 2 จำนวนวันคาสาย Perm', 'หน่วยไต 2 จำนวนวันคาสาย DLC']
         };
+        // เดือน (dropdown) — ชื่อเต็มไทย เรียงปีงบ ต.ค.→ก.ย. · ตรงกับที่ปุ่ม IC Tools จับเดือน
+        const PC_MONTHS = ['ตุลาคม', 'พฤศจิกายน', 'ธันวาคม', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม',
+            'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน'];
         // หน่วยที่เลือกได้ต่อแบบฟอร์ม (dropdown — กันพิมพ์ผิด · ค่า = รหัสหน่วย ตรงกับแท็บ)
         const PC_UNITS = {
             MMW: ['mmw', 'fmw', 'icu', 'su', 'cohort', 'fsw', 'ped', 'msw', 'obw', 'nicu', 'pw61', 'pw62', 'pw63', 'pw64', 'pw5', 'psy', 'sicu'],
@@ -9672,10 +9675,16 @@
                     return '<div><label class="block text-xs font-medium text-slate-500 mb-1">หน่วยงาน</label>' +
                         '<select id="' + id + '" data-h="หอผู้ป่วย" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">' + opts + '</select></div>';
                 }
-                const ph = h === 'รายงานยอดประจำเดือน' ? ' placeholder="เช่น ต.ค. 2568"' : '';
+                // รายงานยอดประจำเดือน → dropdown ชื่อเดือนไทยเต็ม
+                if (h === 'รายงานยอดประจำเดือน') {
+                    const mopts = '<option value="">— เลือกเดือน —</option>' +
+                        PC_MONTHS.map(function (mn) { return '<option value="' + mn + '">' + mn + '</option>'; }).join('');
+                    return '<div><label class="block text-xs font-medium text-slate-500 mb-1">' + h + '</label>' +
+                        '<select id="' + id + '" data-h="รายงานยอดประจำเดือน" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">' + mopts + '</select></div>';
+                }
                 const hint = h === 'จำนวนเด็กเกิดมีชีพ (ราย)' ? '<span class="text-[10px] text-slate-400"> (เฉพาะ obw)</span>' : '';
                 return '<div><label class="block text-xs font-medium text-slate-500 mb-1">' + h + hint + '</label>' +
-                    '<input id="' + id + '" data-h="' + h.replace(/"/g, '&quot;') + '" type="' + (num ? 'number' : 'text') + '"' + (num ? ' min="0" inputmode="numeric"' : '') + ph +
+                    '<input id="' + id + '" data-h="' + h.replace(/"/g, '&quot;') + '" type="' + (num ? 'number' : 'text') + '"' + (num ? ' min="0" inputmode="numeric"' : '') +
                     ' class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"></div>';
             }).join('');
             pcStatus('พร้อมกรอก · แบบ ' + form + ' → บันทึกแยกลงแท็บหน่วย (' + list.length + ' ช่อง)', 'text-slate-400');
