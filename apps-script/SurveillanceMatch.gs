@@ -291,7 +291,8 @@ function smBuildDenominator() {
 // ===================================================================
 // สร้างเคส CAPD ติดเชื้อ (peritonitis/exit site) จาก HDU → ทะเบียน-1-<ปีงบ>
 //   HDU: N=peritonitis, O=exit site (ยอดรวมรายเดือน) → กางเป็นแถวเคส
-//   เคสที่สร้าง: HAI='ci' SITE='capd peritonitis'/'capd exit site' Unit='capd'
+//   เคสที่สร้าง: HAI='ci' SITE='Infect CAPD'(peritonitis)/'Exsit site'(exit) Unit='capd'
+//   (ค่า SITE ตรงกับ dropdown · แอป: Infect CAPD→กลุ่ม CAPD, Exsit site→กลุ่ม HD)
 //   ติดป้าย HN='AUTO-HDU' เพื่อกดซ้ำแล้วลบของเดิมสร้างใหม่ (ไม่แตะเคสจริง)
 //   ⚠️ เป็น "เคสนับยอด" ไม่มี HN/ชื่อจริง — ใช้ให้อัตรา CAPD ครบ
 // ===================================================================
@@ -342,8 +343,8 @@ function smBuildCapdCases() {
   var outRows = [], nP = 0, nE = 0;
   mlist.forEach(function (m) {
     var d = inf[m];
-    for (var i = 0; i < d.peri; i++) { outRows.push(mkCase(m, 'capd peritonitis')); nP++; }
-    for (var j = 0; j < d.exit; j++) { outRows.push(mkCase(m, 'capd exit site')); nE++; }
+    for (var i = 0; i < d.peri; i++) { outRows.push(mkCase(m, 'Infect CAPD')); nP++; }
+    for (var j = 0; j < d.exit; j++) { outRows.push(mkCase(m, 'Exsit site')); nE++; }
   });
   if (!outRows.length) {
     ui.alert('ไม่พบเคส CAPD ติดเชื้อใน HDU ปีงบ ' + fy + (nDel ? '\n(ลบแถว auto เดิม ' + nDel + ' แถว)' : ''));
@@ -353,7 +354,7 @@ function smBuildCapdCases() {
   ui.alert('สร้างเคส CAPD ติดเชื้อจาก HDU ปีงบ ' + fy + ' ✅\n' +
     'peritonitis ' + nP + ' เคส · exit site ' + nE + ' เคส (รวม ' + outRows.length + ')\n' +
     (nDel ? 'ลบแถว auto เดิม ' + nDel + ' แถวก่อนสร้างใหม่\n' : '') +
-    'ติดป้าย HN=AUTO-HDU · HAI=ci · SITE=capd... (กดซ้ำได้ ไม่แตะเคสจริง)');
+    'ติดป้าย HN=AUTO-HDU · HAI=ci · SITE=Infect CAPD/Exsit site (กดซ้ำได้ ไม่แตะเคสจริง)');
 }
 
 var SM_TITLES = /^(นาย|นางสาว|น\.?ส\.?|นาง|ด\.?ช\.?|ด\.?ญ\.?|เด็กชาย|เด็กหญิง|พระ|สามเณร|ว่าที่ร\.?ต\.?)/;
