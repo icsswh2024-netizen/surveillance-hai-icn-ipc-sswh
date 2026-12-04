@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04c</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04d</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9635,6 +9635,11 @@
                 'วันคาสาย Perm (วัน)', 'วันคาสาย DLC (วัน)',
                 'หน่วยไต2 วันคาสาย Perm (วัน)', 'หน่วยไต2 วันคาสาย DLC (วัน)']
         };
+        // หน่วยที่เลือกได้ต่อแบบฟอร์ม (dropdown — กันพิมพ์ผิด · ค่า = รหัสหน่วย ตรงกับแท็บ)
+        const PC_UNITS = {
+            MMW: ['mmw', 'fmw', 'icu', 'su', 'cohort', 'fsw', 'ped', 'msw', 'obw', 'nicu', 'pw61', 'pw62', 'pw63', 'pw64', 'pw5', 'psy', 'sicu'],
+            HDU: ['hdu']
+        };
         function pcStatus(msg, cls) { const st = document.getElementById('pc_status'); if (st) { st.textContent = msg; st.className = 'text-xs ' + (cls || 'text-slate-400'); } }
         function pcIsNumeric(h) { return /จำนวน|วัน|ครั้ง|ราย|ใบ|HD|CAPD|AVF|Perm|DLC|CVC|Tenckhoff/.test(h); }
         // ไฮไลต์การ์ดแบบฟอร์มที่เลือก
@@ -9654,10 +9659,18 @@
             const form = document.getElementById('pc_form').value;
             const wrap = document.getElementById('pc_fields');
             const list = PC_SHARED.concat(PC_GROUPS[form] || [], PC_TAIL);
+            const units = PC_UNITS[form] || [];
             wrap.innerHTML = list.map(function (h) {
                 const num = pcIsNumeric(h) && !/หน่วยงาน|รายงานยอด|ลงชื่อ/.test(h);
                 const id = 'pc_f_' + btoa(unescape(encodeURIComponent(h))).replace(/[^a-zA-Z0-9]/g, '');
-                const ph = h === 'รายงานยอดประจำเดือน' ? ' placeholder="เช่น ต.ค. 2568"' : h === 'หน่วยงาน' ? ' placeholder="เช่น mmw, hdu, icu"' : '';
+                // หน่วยงาน → dropdown (กันพิมพ์ผิด / match แท็บชัวร์)
+                if (h === 'หน่วยงาน') {
+                    const opts = '<option value="">— เลือกหน่วย —</option>' +
+                        units.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('');
+                    return '<div><label class="block text-xs font-medium text-slate-500 mb-1">' + h + '</label>' +
+                        '<select id="' + id + '" data-h="หน่วยงาน" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">' + opts + '</select></div>';
+                }
+                const ph = h === 'รายงานยอดประจำเดือน' ? ' placeholder="เช่น ต.ค. 2568"' : '';
                 return '<div><label class="block text-xs font-medium text-slate-500 mb-1">' + h + '</label>' +
                     '<input id="' + id + '" data-h="' + h.replace(/"/g, '&quot;') + '" type="' + (num ? 'number' : 'text') + '"' + (num ? ' min="0" inputmode="numeric"' : '') + ph +
                     ' class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"></div>';
@@ -9666,8 +9679,8 @@
         }
         function pcCollect() {
             const rec = {};
-            document.querySelectorAll('#pc_fields input[data-h]').forEach(function (el) {
-                const h = el.getAttribute('data-h'); const v = el.value.trim();
+            document.querySelectorAll('#pc_fields [data-h]').forEach(function (el) {
+                const h = el.getAttribute('data-h'); const v = (el.value || '').trim();
                 if (v !== '') rec[h] = v;
             });
             return rec;
@@ -9686,7 +9699,7 @@
                 if (!ping || !(ping.version === 'record-v1')) { pcStatus('⚠️ Apps Script ยังไม่พร้อม — Deploy เวอร์ชันล่าสุดก่อน', 'text-rose-600'); return; }
                 await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'addUnified', record: rec }) });
                 pcStatus('✅ บันทึกลงแท็บ “หัตถการ” แล้ว · ' + (rec['หน่วยงาน'] || '') + ' · ' + form + ' · ' + (rec['รายงานยอดประจำเดือน'] || ''), 'text-emerald-600');
-                document.querySelectorAll('#pc_fields input[data-h]').forEach(function (el) { if (!/หน่วยงาน|รายงานยอด/.test(el.getAttribute('data-h'))) el.value = ''; });
+                document.querySelectorAll('#pc_fields [data-h]').forEach(function (el) { if (!/หน่วยงาน|รายงานยอด/.test(el.getAttribute('data-h'))) el.value = ''; });
             } catch (e) { pcStatus('⚠️ บันทึกไม่สำเร็จ: ' + e.message, 'text-rose-600'); }
         }
         function pcCopyLink() {
