@@ -155,7 +155,7 @@ function smBuildDenominator() {
   (function () {
     var sh = ss.getSheetByName('HDU');
     if (!sh || sh.getLastRow() < 2) return;
-    var rng = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues(); // A..M
+    var rng = sh.getRange(2, 1, sh.getLastRow() - 1, 22).getValues(); // A..V
     rng.forEach(function (r) {
       var ts = r[0], m = SMB.MON[String(r[2]).trim()];
       if (!m) return;
@@ -166,8 +166,13 @@ function smBuildDenominator() {
       hdu[m] = {
         _ts: tsNum,
         HD1: smbNum_(r[3]), CAPD: smbNum_(r[4]),           // ไต1: HD(D), CAPD(E)
-        AVF1: smbNum_(r[6]), PERM1: smbNum_(r[7]), DLC1: smbNum_(r[8]),  // ไต1: G,H,I
-        HD2: smbNum_(r[10]), AVF2: smbNum_(r[11]), PERM2: smbNum_(r[12]), DLC2: smbNum_(r[9]) // ไต2: K,L,M,J
+        AVF1: smbNum_(r[6]), PERM1: smbNum_(r[7]), DLC1: smbNum_(r[8]),  // ไต1 หัตถการ: G,H,I
+        HD2: smbNum_(r[10]), AVF2: smbNum_(r[11]), PERM2: smbNum_(r[12]), DLC2: smbNum_(r[9]), // ไต2 หัตถการ: K,L,M,J
+        // (N,O = ติดเชื้อ peritonitis/exit → ทะเบียนเคส ไม่เอา)
+        TENCK: smbNum_(r[15]),                             // P: ทำ Tenckhoff
+        WPERM: smbNum_(r[16]), WDLC: smbNum_(r[17]),       // Q,R: ทำสาย Perm/DLC (ไต1)
+        DPERM1: smbNum_(r[18]), DDLC1: smbNum_(r[19]),     // S,T: วันคาสาย Perm/DLC (ไต1)
+        DDLC2: smbNum_(r[20]), DPERM2: smbNum_(r[21])      // U,V: วันคาสาย DLC/Perm (ไต2)
       };
     });
   })();
@@ -187,7 +192,8 @@ function smBuildDenominator() {
   // --- 3) สร้างแถว (กว้าง 38 คอลัมน์ A..AL) ---
   //   idx: 1=Unit 4=Year 5=Quater 6=Month | 8..19=CAUTI1..BSI4
   //        21=เด็กมีชีพ 22=HD1 23=HD2 24=CAPD | 35=AVF,AVG 36=Perm 37=DLC
-  var ROWW = 38;
+  //        39=Tenckhoff 40=ทำสาย Perm 41=ทำสาย DLC 42=วันคาสาย Perm 43=วันคาสาย DLC
+  var ROWW = 44;
   function emptyRow() { var a = []; for (var k = 0; k < ROWW; k++) a.push(''); return a; }
 
   var rows = [], nDev = 0, nHdu = 0;
@@ -215,10 +221,12 @@ function smBuildDenominator() {
     var r1 = emptyRow();                       // ไต 1
     r1[1] = 'hdu1'; r1[4] = fy; r1[5] = smbQuarter_(m); r1[6] = m;
     r1[22] = h.HD1; r1[24] = h.CAPD; r1[35] = h.AVF1; r1[36] = h.PERM1; r1[37] = h.DLC1;
+    r1[39] = h.TENCK; r1[40] = h.WPERM; r1[41] = h.WDLC; r1[42] = h.DPERM1; r1[43] = h.DDLC1;
     rows.push(r1);
     var r2 = emptyRow();                       // ไต 2
     r2[1] = 'hdu2'; r2[4] = fy; r2[5] = smbQuarter_(m); r2[6] = m;
     r2[22] = h.HD2; r2[35] = h.AVF2; r2[36] = h.PERM2; r2[37] = h.DLC2;
+    r2[42] = h.DPERM2; r2[43] = h.DDLC2;       // ไต2: วันคาสาย Perm(V)/DLC(U)
     rows.push(r2);
   });
   // 3c) ต่อท้ายแถว SSI (eye/hip/knee/gyn) ต่อเดือนที่ OPR-2 มีข้อมูล — สูตรลิงก์สด
