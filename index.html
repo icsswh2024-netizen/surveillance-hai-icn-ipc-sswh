@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-11-17g</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04a</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -5189,7 +5189,7 @@
         }
         // เชื้อก่อโรคแยกตามหอผู้ป่วย → [{ward, orgs:[{org,n}], total, kinds}]
         // รหัสที่ไม่ใช่หอผู้ป่วยจริง (ชนิดผ่าตัด SSI / ล้างไต / ว่าง) — ตัดออกจากการจัดกลุ่มรายหอ
-        const NON_WARD_UNITS = new Set(['CAPD', 'HD', 'HDU', 'KNEE', 'HIP', 'GYN', 'EYE', 'LINE', 'AVF', 'AVG', 'AVF,AVG', 'PERM', 'DLC', 'OP', 'COHORT', '(ไม่ระบุ)']);
+        const NON_WARD_UNITS = new Set(['CAPD', 'HD', 'HDU', 'HDU1', 'HDU2', 'KNEE', 'HIP', 'GYN', 'EYE', 'LINE', 'AVF', 'AVG', 'AVF,AVG', 'PERM', 'DLC', 'OP', 'COHORT', '(ไม่ระบุ)']);
         function isNonWard(u) { return !u || NON_WARD_UNITS.has(u.toString().trim().toUpperCase()); }
         function orgByWardData() {
             const rows = getFilteredRows();

@@ -201,11 +201,11 @@ function smBuildDenominator() {
     var h = hdu[m]; if (!h) return;
     nHdu++;
     var r1 = emptyRow();                       // ไต 1
-    r1[1] = 'HDU'; r1[4] = fy; r1[5] = smbQuarter_(m); r1[6] = m;
+    r1[1] = 'hdu1'; r1[4] = fy; r1[5] = smbQuarter_(m); r1[6] = m;
     r1[22] = h.HD1; r1[24] = h.CAPD; r1[35] = h.AVF1; r1[36] = h.PERM1; r1[37] = h.DLC1;
     rows.push(r1);
     var r2 = emptyRow();                       // ไต 2
-    r2[1] = 'HDU-2'; r2[4] = fy; r2[5] = smbQuarter_(m); r2[6] = m;
+    r2[1] = 'hdu2'; r2[4] = fy; r2[5] = smbQuarter_(m); r2[6] = m;
     r2[22] = h.HD2; r2[35] = h.AVF2; r2[36] = h.PERM2; r2[37] = h.DLC2;
     rows.push(r2);
   });
