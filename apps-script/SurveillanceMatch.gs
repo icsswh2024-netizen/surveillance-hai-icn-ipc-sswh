@@ -54,6 +54,7 @@ function onOpen() {
     .addItem('จับคู่ผลการวินิจฉัย ↔ HAI (ฟอร์มสงสัย)', 'smMatchResult')
     .addSeparator()
     .addItem('🔄 รวมตัวหารปีงบ → ตัวหาร-ปีงบ (อุปกรณ์+วันนอน+op)', 'smBuildDenominator')
+    .addItem('🩸 สร้างเคส CAPD ติดเชื้อจาก HDU → ทะเบียน', 'smBuildCapdCases')
     .addToUi();
 }
 
@@ -285,6 +286,74 @@ function smBuildDenominator() {
     'sum BSI = สารน้ำวัน+NSSวัน · เด็กมีชีพ ← obw · HDU ' + (nHdu * 2) + ' แถว (ไต1/ไต2 ← HDU)\n' +
     'SSI ' + nSsi + ' แถว (eye/hip/knee/gyn ← OPR-2-PostDC-' + fy + ', สูตรลิงก์สด)' +
     (warn.length ? '\n⚠️ ' + warn.join(' · ') : ''));
+}
+
+// ===================================================================
+// สร้างเคส CAPD ติดเชื้อ (peritonitis/exit site) จาก HDU → ทะเบียน-1-<ปีงบ>
+//   HDU: N=peritonitis, O=exit site (ยอดรวมรายเดือน) → กางเป็นแถวเคส
+//   เคสที่สร้าง: HAI='ci' SITE='capd peritonitis'/'capd exit site' Unit='capd'
+//   ติดป้าย HN='AUTO-HDU' เพื่อกดซ้ำแล้วลบของเดิมสร้างใหม่ (ไม่แตะเคสจริง)
+//   ⚠️ เป็น "เคสนับยอด" ไม่มี HN/ชื่อจริง — ใช้ให้อัตรา CAPD ครบ
+// ===================================================================
+function smBuildCapdCases() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var fy = smCurrentFyBE_();
+  var reg = ss.getSheetByName('ทะเบียน-1-' + fy);
+  if (!reg) { ui.alert('ไม่พบแท็บ "ทะเบียน-1-' + fy + '"'); return; }
+
+  // 1) อ่าน HDU N(peritonitis)/O(exit) ต่อเดือน เก็บล่าสุด
+  var sh = ss.getSheetByName('HDU');
+  if (!sh || sh.getLastRow() < 2) { ui.alert('ไม่พบข้อมูลแท็บ HDU'); return; }
+  var rng = sh.getRange(2, 1, sh.getLastRow() - 1, 15).getValues(); // A..O
+  var inf = {};
+  rng.forEach(function (r) {
+    var ts = r[0], m = SMB.MON[String(r[2]).trim()];
+    if (!m || smbFyOf_(m, ts) !== fy) return;
+    var cur = inf[m], tsNum = (ts instanceof Date) ? ts.getTime() : 0;
+    if (cur && cur._ts > tsNum) return;
+    inf[m] = { _ts: tsNum, peri: smbNum_(r[13]), exit: smbNum_(r[14]) }; // N=13, O=14
+  });
+
+  // 2) ลบแถว auto เดิม (HN='AUTO-HDU') จากล่างขึ้นบน (ไม่แตะเคสจริง)
+  var last = reg.getLastRow(), nDel = 0;
+  if (last >= 2) {
+    var hns = reg.getRange(2, 8, last - 1, 1).getValues(); // คอลัมน์ H (HN)
+    for (var i = hns.length - 1; i >= 0; i--) {
+      if (String(hns[i][0]).trim() === 'AUTO-HDU') { reg.deleteRow(i + 2); nDel++; }
+    }
+  }
+
+  // 3) กางเป็นแถวเคส (A..V = 22 คอลัมน์)
+  var fmo = [10,11,12,1,2,3,4,5,6,7,8,9];
+  var mlist = Object.keys(inf).map(Number).sort(function (a, b) { return fmo.indexOf(a) - fmo.indexOf(b); });
+  function mkCase(m, site) {
+    var a = []; for (var k = 0; k < 22; k++) a.push('');
+    a[1] = 'capd';            // B Unit
+    a[4] = fy;                // E Year
+    a[5] = smbQuarter_(m);    // F Quater
+    a[6] = m;                 // G Month
+    a[7] = 'AUTO-HDU';        // H HN (ป้ายกำกับ)
+    a[11] = '(auto HDU)';     // L ชื่อ
+    a[20] = 'ci';             // U HAI
+    a[21] = site;             // V SITE
+    return a;
+  }
+  var outRows = [], nP = 0, nE = 0;
+  mlist.forEach(function (m) {
+    var d = inf[m];
+    for (var i = 0; i < d.peri; i++) { outRows.push(mkCase(m, 'capd peritonitis')); nP++; }
+    for (var j = 0; j < d.exit; j++) { outRows.push(mkCase(m, 'capd exit site')); nE++; }
+  });
+  if (!outRows.length) {
+    ui.alert('ไม่พบเคส CAPD ติดเชื้อใน HDU ปีงบ ' + fy + (nDel ? '\n(ลบแถว auto เดิม ' + nDel + ' แถว)' : ''));
+    return;
+  }
+  reg.getRange(reg.getLastRow() + 1, 1, outRows.length, 22).setValues(outRows);
+  ui.alert('สร้างเคส CAPD ติดเชื้อจาก HDU ปีงบ ' + fy + ' ✅\n' +
+    'peritonitis ' + nP + ' เคส · exit site ' + nE + ' เคส (รวม ' + outRows.length + ')\n' +
+    (nDel ? 'ลบแถว auto เดิม ' + nDel + ' แถวก่อนสร้างใหม่\n' : '') +
+    'ติดป้าย HN=AUTO-HDU · HAI=ci · SITE=capd... (กดซ้ำได้ ไม่แตะเคสจริง)');
 }
 
 var SM_TITLES = /^(นาย|นางสาว|น\.?ส\.?|นาง|ด\.?ช\.?|ด\.?ญ\.?|เด็กชาย|เด็กหญิง|พระ|สามเณร|ว่าที่ร\.?ต\.?)/;
