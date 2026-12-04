@@ -126,7 +126,7 @@ function smBuildDenominator() {
     var sh = ss.getSheetByName(tab);
     if (!sh || sh.getLastRow() < 2) return;
     var code = SMB.WARD_TABS[tab];
-    var rng = sh.getRange(2, 1, sh.getLastRow() - 1, 17).getValues();
+    var rng = sh.getRange(2, 1, sh.getLastRow() - 1, 18).getValues(); // +คอลัมน์ R (เด็กมีชีพ, obw)
     rng.forEach(function (r) {
       var ts = r[0], m = SMB.MON[String(r[2]).trim()];
       if (!m) return;
@@ -142,13 +142,44 @@ function smBuildDenominator() {
         HAP1: smbNum_(r[9]), HAP2: smbNum_(r[10]),       // ET/TT ไม่ใส่เครื่อง → HAP
         CLABSI1: smbNum_(r[11]), CLABSI2: smbNum_(r[12]), // CVC → CLABSI
         BSI1: smbNum_(r[13]), BSI2: smbNum_(r[14]),       // สารน้ำ
-        BSI3: smbNum_(r[15]), BSI4: smbNum_(r[16])        // NSS Lock
+        BSI3: smbNum_(r[15]), BSI4: smbNum_(r[16]),       // NSS Lock
+        LB: smbNum_(r[17])                                // เด็กเกิดมีชีพ (เฉพาะ obw คอลัมน์ R)
       };
     });
   });
 
-  // --- 3) สร้างแถว: ทุกเดือนที่มีวันนอน × ทุกหอ (ข้ามหอ-เดือนที่ยังว่างทั้งคู่) ---
-  var rows = [], nDev = 0;
+  // --- 2b) อ่านแท็บ HDU (หน่วยไตเทียม) เก็บค่าล่าสุดต่อเดือน แยกไต1/ไต2 ---
+  //   D=HD ไต1, E=CAPD, G=AVF ไต1, H=Perm ไต1, I=DLC ไต1
+  //   J=DLC ไต2, K=HD ไต2, L=AVF ไต2, M=Perm ไต2
+  var hdu = {};
+  (function () {
+    var sh = ss.getSheetByName('HDU');
+    if (!sh || sh.getLastRow() < 2) return;
+    var rng = sh.getRange(2, 1, sh.getLastRow() - 1, 13).getValues(); // A..M
+    rng.forEach(function (r) {
+      var ts = r[0], m = SMB.MON[String(r[2]).trim()];
+      if (!m) return;
+      if (smbFyOf_(m, ts) !== fy) return;
+      var cur = hdu[m];
+      var tsNum = (ts instanceof Date) ? ts.getTime() : 0;
+      if (cur && cur._ts > tsNum) return;
+      hdu[m] = {
+        _ts: tsNum,
+        HD1: smbNum_(r[3]), CAPD: smbNum_(r[4]),           // ไต1: HD(D), CAPD(E)
+        AVF1: smbNum_(r[6]), PERM1: smbNum_(r[7]), DLC1: smbNum_(r[8]),  // ไต1: G,H,I
+        HD2: smbNum_(r[10]), AVF2: smbNum_(r[11]), PERM2: smbNum_(r[12]), DLC2: smbNum_(r[9]) // ไต2: K,L,M,J
+      };
+    });
+  })();
+
+  // --- 3) สร้างแถว (กว้าง 38 คอลัมน์ A..AL) ---
+  //   idx: 1=Unit 4=Year 5=Quater 6=Month | 8..19=CAUTI1..BSI4
+  //        21=เด็กมีชีพ 22=HD1 23=HD2 24=CAPD | 35=AVF,AVG 36=Perm 37=DLC
+  var ROWW = 38;
+  function emptyRow() { var a = []; for (var k = 0; k < ROWW; k++) a.push(''); return a; }
+
+  var rows = [], nDev = 0, nHdu = 0;
+  // 3a) ทุกเดือนที่มีวันนอน × ทุกหอ (ข้ามหอ-เดือนที่ยังว่างทั้งคู่)
   months.forEach(function (m) {
     wards.forEach(function (code) {
       var vnV = (vnByCode[code] || [])[m] || 0;
@@ -156,20 +187,35 @@ function smBuildDenominator() {
       if (vnV <= 0 && !d) return;            // หอนี้เดือนนี้ยังไม่มีวันนอนและยังไม่มีอุปกรณ์ → ข้าม
       if (d) nDev++;
       d = d || {};
-      // A..T : No,Unit,Unit2,PCT,Year,Quater,Month,วันนอน(สูตร),CAUTI1..BSI4
-      rows.push(['', code, '', '', fy, smbQuarter_(m), m,
-                 '',   // H วันนอน → เติมสูตรทีหลัง
-                 d.CAUTI1||0, d.CAUTI2||0, d.VAP1||0, d.VAP2||0, d.HAP1||0, d.HAP2||0,
-                 d.CLABSI1||0, d.CLABSI2||0, d.BSI1||0, d.BSI2||0, d.BSI3||0, d.BSI4||0]);
+      var row = emptyRow();
+      row[1] = code; row[4] = fy; row[5] = smbQuarter_(m); row[6] = m;
+      row[8] = d.CAUTI1||0; row[9] = d.CAUTI2||0; row[10] = d.VAP1||0; row[11] = d.VAP2||0;
+      row[12] = d.HAP1||0; row[13] = d.HAP2||0; row[14] = d.CLABSI1||0; row[15] = d.CLABSI2||0;
+      row[16] = d.BSI1||0; row[17] = d.BSI2||0; row[18] = d.BSI3||0; row[19] = d.BSI4||0;
+      if (code === 'obw') row[21] = d.LB || 0;   // เด็กมีชีพ → คอลัมน์ V
+      rows.push(row);
     });
+  });
+  // 3b) ต่อท้ายแถว HDU (หน่วยไตเทียม) แยกไต1/ไต2 ต่อเดือนที่มีข้อมูล
+  months.forEach(function (m) {
+    var h = hdu[m]; if (!h) return;
+    nHdu++;
+    var r1 = emptyRow();                       // ไต 1
+    r1[1] = 'HDU'; r1[4] = fy; r1[5] = smbQuarter_(m); r1[6] = m;
+    r1[22] = h.HD1; r1[24] = h.CAPD; r1[35] = h.AVF1; r1[36] = h.PERM1; r1[37] = h.DLC1;
+    rows.push(r1);
+    var r2 = emptyRow();                       // ไต 2
+    r2[1] = 'HDU-2'; r2[4] = fy; r2[5] = smbQuarter_(m); r2[6] = m;
+    r2[22] = h.HD2; r2[35] = h.AVF2; r2[36] = h.PERM2; r2[37] = h.DLC2;
+    rows.push(r2);
   });
   if (!rows.length) { ui.alert('ไม่มีแถวให้เขียน (ตรวจสอบวันนอน/แท็บหอ)'); return; }
 
   // ล้างข้อมูลเดิม (เก็บหัว) แล้วเขียนใหม่
   var lastCol = out.getLastColumn();
-  if (out.getLastRow() > 1) out.getRange(2, 1, out.getLastRow() - 1, Math.max(lastCol, 30)).clearContent();
+  if (out.getLastRow() > 1) out.getRange(2, 1, out.getLastRow() - 1, Math.max(lastCol, ROWW)).clearContent();
 
-  out.getRange(2, 1, rows.length, 20).setValues(rows);
+  out.getRange(2, 1, rows.length, ROWW).setValues(rows);
 
   // ใส่สูตร วันนอน (H) + op/แผล (Z,AA-AD) ให้ทุกแถว
   var fH = [], fOp = [];
@@ -198,7 +244,8 @@ function smBuildDenominator() {
     'เขียน ' + rows.length + ' แถว · ' + months.length + ' เดือน (' +
     months.map(function (m) { return mNames[m] || m; }).join(', ') + ')\n' +
     'วันนอน/op = สูตรลิงก์สด (โผล่ทันทีจาก วันนอนจริง-' + fy + ' / OPR-1-' + fy + ')\n' +
-    'อุปกรณ์ = ค่าจากแท็บหอ (' + nDev + ' แถวมีข้อมูลหัตถการ, ที่เหลือ = 0 รอตึกส่ง)' +
+    'อุปกรณ์ = ค่าจากแท็บหอ (' + nDev + ' แถวมีข้อมูลหัตถการ, ที่เหลือ = 0 รอตึกส่ง)\n' +
+    'sum BSI = สารน้ำวัน+NSSวัน · เด็กมีชีพ ← obw · HDU ' + (nHdu * 2) + ' แถว (ไต1/ไต2 ← HDU)' +
     (warn.length ? '\n⚠️ ' + warn.join(' · ') : ''));
 }
 
