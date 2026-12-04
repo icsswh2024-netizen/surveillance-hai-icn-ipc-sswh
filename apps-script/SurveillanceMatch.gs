@@ -172,6 +172,18 @@ function smBuildDenominator() {
     });
   })();
 
+  // --- 2c) อ่าน OPR-2-PostDC-<ปีงบ> หาเดือนที่มีข้อมูล SSI (eye/hip/knee/gyn) ---
+  //   โครง: F6:F9=ชนิด(eye/hip/knee/gyn), G..R = เดือน 1..12
+  var ssiMonths = {};
+  (function () {
+    var sh = ss.getSheetByName('OPR-2-PostDC-' + fy);
+    if (!sh || sh.getLastRow() < 9) return;
+    var rng = sh.getRange(6, 7, 4, 12).getValues();   // G6:R9
+    rng.forEach(function (r) {
+      for (var m = 1; m <= 12; m++) { if (smbNum_(r[m - 1]) > 0) ssiMonths[m] = true; }
+    });
+  })();
+
   // --- 3) สร้างแถว (กว้าง 38 คอลัมน์ A..AL) ---
   //   idx: 1=Unit 4=Year 5=Quater 6=Month | 8..19=CAUTI1..BSI4
   //        21=เด็กมีชีพ 22=HD1 23=HD2 24=CAPD | 35=AVF,AVG 36=Perm 37=DLC
@@ -209,6 +221,23 @@ function smBuildDenominator() {
     r2[22] = h.HD2; r2[35] = h.AVF2; r2[36] = h.PERM2; r2[37] = h.DLC2;
     rows.push(r2);
   });
+  // 3c) ต่อท้ายแถว SSI (eye/hip/knee/gyn) ต่อเดือนที่ OPR-2 มีข้อมูล — สูตรลิงก์สด
+  //     ชนิด→คอลัมน์: eye=AE(idx30) hip=AF(31) knee=AG(32) gyn=AH(33)
+  var SSI_TYPES = [['eye', 30], ['hip', 31], ['knee', 32], ['gyn', 33]];
+  var ssiMonthList = Object.keys(ssiMonths).map(Number);
+  ssiMonthList.sort(function (a, b) { return fmo.indexOf(a) - fmo.indexOf(b); });
+  var nSsi = 0;
+  ssiMonthList.forEach(function (m) {
+    SSI_TYPES.forEach(function (t) {
+      var row = emptyRow();
+      var rN = rows.length + 2;               // แถวจริงในชีต
+      row[1] = t[0]; row[4] = fy; row[5] = smbQuarter_(m); row[6] = m;
+      row[t[1]] = "=IFERROR(INDEX('OPR-2-PostDC-" + fy + "'!$G:$R,MATCH($B" + rN +
+                  ",'OPR-2-PostDC-" + fy + "'!$F:$F,0),$G" + rN + "),\"\")";
+      rows.push(row);
+      nSsi++;
+    });
+  });
   if (!rows.length) { ui.alert('ไม่มีแถวให้เขียน (ตรวจสอบวันนอน/แท็บหอ)'); return; }
 
   // ล้างข้อมูลเดิม (เก็บหัว) แล้วเขียนใหม่
@@ -245,7 +274,8 @@ function smBuildDenominator() {
     months.map(function (m) { return mNames[m] || m; }).join(', ') + ')\n' +
     'วันนอน/op = สูตรลิงก์สด (โผล่ทันทีจาก วันนอนจริง-' + fy + ' / OPR-1-' + fy + ')\n' +
     'อุปกรณ์ = ค่าจากแท็บหอ (' + nDev + ' แถวมีข้อมูลหัตถการ, ที่เหลือ = 0 รอตึกส่ง)\n' +
-    'sum BSI = สารน้ำวัน+NSSวัน · เด็กมีชีพ ← obw · HDU ' + (nHdu * 2) + ' แถว (ไต1/ไต2 ← HDU)' +
+    'sum BSI = สารน้ำวัน+NSSวัน · เด็กมีชีพ ← obw · HDU ' + (nHdu * 2) + ' แถว (ไต1/ไต2 ← HDU)\n' +
+    'SSI ' + nSsi + ' แถว (eye/hip/knee/gyn ← OPR-2-PostDC-' + fy + ', สูตรลิงก์สด)' +
     (warn.length ? '\n⚠️ ' + warn.join(' · ') : ''));
 }
 
