@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04h</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04i</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -2357,6 +2357,11 @@
                         <button id="pc_save" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-5 rounded-lg transition-colors font-semibold">💾 บันทึกลงชีต</button>
                         <button id="pc_reload" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 px-3 rounded-lg transition-colors font-medium">↻ โหลดช่องกรอกใหม่</button>
                         <span id="pc_status" class="text-xs text-slate-400"></span>
+                    </div>
+                    <!-- ประวัติการบันทึก (เซสชันนี้) -->
+                    <div id="pc_history_wrap" class="pt-3 mt-1 border-t border-slate-100 hidden">
+                        <p class="text-xs font-semibold text-slate-500 mb-2">🕒 ประวัติการบันทึก (เฉพาะรอบนี้)</p>
+                        <div id="pc_history" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
                     </div>
                 </div>
             </div>
@@ -9697,12 +9702,45 @@
             });
             return rec;
         }
+        // ช่องที่ยังไม่กรอก (ไม่นับ ลงชื่อ · เด็กมีชีพนับเฉพาะ obw)
+        function pcMissingFields(form, unit, rec) {
+            const fields = PC_GROUPS[form] || [];
+            return fields.filter(function (h) {
+                if (/ลงชื่อ/.test(h)) return false;
+                if (h === 'จำนวนเด็กเกิดมีชีพ (ราย)' && unit !== 'obw') return false;
+                return !(h in rec);
+            });
+        }
+        const pcHistory = [];   // ประวัติการบันทึกรอบนี้ (ในหน่วยความจำ ไม่เก็บถาวร)
+        function pcRenderHistory() {
+            const wrap = document.getElementById('pc_history_wrap');
+            const box = document.getElementById('pc_history');
+            if (!wrap || !box) return;
+            wrap.classList.toggle('hidden', pcHistory.length === 0);
+            box.innerHTML = pcHistory.map(function (h) {
+                const warn = h.missing > 0 ? '<span class="text-[11px] text-amber-600 font-medium">⚠️ ไม่ครบ ' + h.missing + ' ช่อง</span>' : '<span class="text-[11px] text-emerald-600 font-medium">ครบ</span>';
+                return '<div class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-100 px-3 py-1.5 text-xs">' +
+                    '<span class="font-semibold text-slate-700">' + h.tab + '</span>' +
+                    '<span class="text-slate-500">' + h.month + '</span>' +
+                    '<span class="text-slate-400">' + h.filled + ' ช่อง</span>' + warn +
+                    '<span class="text-slate-400 ml-auto">' + h.time + '</span></div>';
+            }).join('');
+        }
         async function pcSave() {
             const form = document.getElementById('pc_form').value;
             const rec = pcCollect();
             const unit = (rec['หอผู้ป่วย'] || '').trim();   // รหัสหน่วย (dropdown) → ใช้เลือกแท็บ
             if (!unit) { pcStatus('⚠️ กรุณาเลือก “หน่วยงาน”', 'text-rose-600'); return; }
+            if (!rec['รายงานยอดประจำเดือน']) { pcStatus('⚠️ กรุณาเลือก “เดือน”', 'text-rose-600'); return; }
             if (Object.keys(rec).length <= 2) { pcStatus('⚠️ ยังไม่ได้กรอกข้อมูล', 'text-rose-600'); return; }
+            // แจ้งเตือนเมื่อบันทึกไม่ครบ + ชื่อช่อง (ให้เลือกบันทึกต่อหรือกลับไปกรอก)
+            const missing = pcMissingFields(form, unit, rec);
+            if (missing.length && typeof uiConfirm === 'function') {
+                const listTxt = missing.map(function (m) { return '• ' + m; }).join('\n');
+                const go = await uiConfirm('ยังกรอกไม่ครบ ' + missing.length + ' ช่อง:\n' + listTxt + '\n\nบันทึกต่อไปเลยไหม? (ช่องที่ว่างจะไม่ถูกบันทึก)',
+                    { icon: '⚠️', okText: 'บันทึกต่อ', danger: false });
+                if (!go) { pcStatus('⏸️ ยกเลิก — กลับไปกรอกให้ครบ (' + missing.length + ' ช่อง)', 'text-amber-600'); return; }
+            }
             const url = recSaveUrl();
             if (!url) { pcStatus('⚠️ ยังไม่ได้ตั้งค่า URL', 'text-rose-600'); return; }
             const tabName = unit.toUpperCase();
@@ -9711,9 +9749,14 @@
                 let ping = null; try { ping = await jsonpFrom(url, 'action=ping'); } catch (e) { }
                 if (!ping || !(ping.version === 'record-v1')) { pcStatus('⚠️ Apps Script ยังไม่พร้อม — Deploy เวอร์ชันล่าสุดก่อน', 'text-rose-600'); return; }
                 await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'addMonthly', sheet: unit, record: rec }) });
+                const month = rec['รายงานยอดประจำเดือน'] || '-';
+                const filled = Object.keys(rec).filter(function (k) { return !/หอผู้ป่วย|รายงานยอด|ลงชื่อ/.test(k); }).length;
                 pcStatus('✅ บันทึกแล้ว · แท็บ ' + tabName, 'text-emerald-600');
+                // บันทึกประวัติ (บนสุด)
+                pcHistory.unshift({ tab: tabName, month: month, filled: filled, missing: missing.length, time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) });
+                pcRenderHistory();
                 document.querySelectorAll('#pc_fields [data-h]').forEach(function (el) { if (!/หอผู้ป่วย|รายงานยอด/.test(el.getAttribute('data-h'))) el.value = ''; });
-                if (typeof uiAlert === 'function') uiAlert('บันทึกลงแท็บ “' + tabName + '” เรียบร้อย ✅\nหน่วย ' + unit + ' · ' + (rec['รายงานยอดประจำเดือน'] || '-'), { icon: '✅', okText: 'ตกลง' });
+                if (typeof uiAlert === 'function') uiAlert('บันทึกลงแท็บ “' + tabName + '” เรียบร้อย ✅\nหน่วย ' + unit + ' · ' + month + (missing.length ? '\n⚠️ ไม่ครบ ' + missing.length + ' ช่อง' : ''), { icon: '✅', okText: 'ตกลง' });
             } catch (e) { pcStatus('⚠️ บันทึกไม่สำเร็จ: ' + e.message, 'text-rose-600'); }
         }
         function pcCopyLink() {
