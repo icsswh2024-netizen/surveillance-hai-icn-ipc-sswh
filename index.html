@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04d</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04e</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -2315,7 +2315,7 @@
                 <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                     <div>
                         <h3 class="text-lg font-semibold text-slate-800">บันทึกรายการหัตถการ / ยอดประจำเดือน</h3>
-                        <p class="text-xs text-slate-400 mt-1">ทุกหน่วยกรอกที่เดียว → รวมในแท็บเดียว “หัตถการ” (ไฟล์ 0-2569) แทน Google Form · สร้างแท็บให้อัตโนมัติเมื่อบันทึกครั้งแรก</p>
+                        <p class="text-xs text-slate-400 mt-1">เลือกหน่วยจาก dropdown → <b>บันทึกแยกลงแท็บหน่วยเดิม</b> (MMW/HDU/OBW/...) จับคู่ตามหัวคอลัมน์จริง · ทำคู่ขนานกับ Google Form ได้ · ปุ่ม IC Tools อ่านแท็บเดียวกัน</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <select id="pc_form" class="hidden">
@@ -9616,24 +9616,26 @@
             const st = document.getElementById('rec_status'); st.textContent = '✅ ดาวน์โหลด CSV แล้ว'; st.className = 'text-xs text-emerald-600';
         }
 
-        /* ===== บันทึกรายการหัตถการ — รวมทุกหน่วยในแท็บเดียว "หัตถการ" ===== */
-        // ฟิลด์ต้องตรงกับ PROC_HEADERS ใน RecordCode.gs เป๊ะ (ชื่อเดียวกัน)
-        const PC_SHARED = ['หน่วยงาน', 'รายงานยอดประจำเดือน'];
+        /* ===== บันทึกรายการหัตถการ — บันทึกแยกลงแท็บหน่วยเดิม (addMonthly) ===== */
+        // ⚠️ ชื่อฟิลด์ต้องตรงหัวคอลัมน์จริงในแท็บหน่วยเป๊ะ (จับคู่ด้วย recNorm_)
+        const PC_SHARED = ['หอผู้ป่วย', 'รายงานยอดประจำเดือน'];   // หอผู้ป่วย = dropdown + ใช้เลือกแท็บ
         const PC_TAIL = ['ลงชื่อผู้รายงาน'];
         const PC_GROUPS = {
-            MMW: ['จำนวนแบบบันทึกใบ IC (ใบ)', 'จำนวนวันนอนทั้งหมด (วัน)',
-                'ผู้ป่วยคาสายสวนปัสสาวะ (ราย)', 'วันคาสายสวนปัสสาวะ (วัน)',
-                'ผู้ป่วยใส่เครื่องช่วยหายใจ (ราย)', 'วันใส่เครื่องช่วยหายใจ (วัน)',
-                'ผู้ป่วยใส่ ET/TT ไม่ใส่เครื่อง (ราย)', 'วัน ET/TT ไม่ใส่เครื่อง (วัน)',
-                'ผู้ป่วยใส่ CVC (ราย)', 'วันใส่ CVC (วัน)',
-                'ผู้ป่วยให้สารน้ำ (ราย)', 'วันให้สารน้ำ (วัน)',
-                'ผู้ป่วยให้ NSS Lock (ราย)', 'วันให้ NSS Lock (วัน)'],
-            HDU: ['HD (ครั้ง)', 'CAPD (ครั้ง)', 'AVF,AVG (ครั้ง)', 'Perm (ครั้ง)', 'DLC (ครั้ง)',
-                'หน่วยไต2 HD (ครั้ง)', 'หน่วยไต2 AVF,AVG (ครั้ง)', 'หน่วยไต2 Perm (ครั้ง)', 'หน่วยไต2 DLC (ครั้ง)',
-                'CAPD ติดเชื้อ peritonitis (ราย)', 'CAPD ติดเชื้อ Exit site (ราย)',
-                'Tenckhoff catheter (ครั้ง)', 'ทำสาย Perm (ครั้ง)', 'ทำสาย DLC (ครั้ง)',
-                'วันคาสาย Perm (วัน)', 'วันคาสาย DLC (วัน)',
-                'หน่วยไต2 วันคาสาย Perm (วัน)', 'หน่วยไต2 วันคาสาย DLC (วัน)']
+            MMW: ['จำนวนแบบบันทึกใบ IC (ใบ)', 'จำนวนวันนนอนทั้งหมด (วัน)',
+                'จำนวน ผู้ป่วยที่ คาสายสวนปัสสาวะ (ราย)', 'จำนวนวันรวม ผู้ป่วยที่ คาสายสวนปัสสาวะ (วัน)',
+                'จำนวน ผู้ป่วยที่ใส่เครื่องช่วยหายใจ (ราย)', 'จำนวนวันรวม ผู้ป่วยที่ใช้เครื่องช่วยหายใจ (วัน)',
+                'จำนวน ผู้ป่วยที่ใส่ ET/TT โดยไม่ใส่เครื่องช่วยหายใจ (ราย)', 'จำนวนวันรวม ผู้ป่วยที่ใส่ ET/TT โดยไม่ใส่เครื่องช่วยหายใจ (วัน)',
+                'จำนวน ผู้ป่วยที่ใส่สายสวนหลอดเลือดดำส่วนกลาง (ราย)', 'จำนวนวันรวม ผู้ป่วยที่ใส่สายสวนหลอดเลือดดำส่วนกลาง (วัน)',
+                'จำนวน ผู้ป่วยที่ให้สารน้ำ (ราย)', 'จำนวนวันรวม ผู้ป่วยที่ให้สารน้ำ (วัน)',
+                'จำนวน ผู้ป่วยที่ให้ NSS Lock (ราย)', 'จำนวนวันรวม ผู้ป่วยที่ให้ NSS Lock (วัน)',
+                'จำนวนเด็กเกิดมีชีพ (ราย)'],   // เฉพาะ OBW (หน่วยอื่นเว้นว่าง → ไม่ match ก็ข้าม)
+            HDU: ['จำนวน ครั้งการล้างไต Hemodialysis (ครั้ง)', 'จำนวน ครั้งการล้างไต CAPD (ครั้ง)',
+                'จำนวน หัตถการ AVF,AVG (ครั้ง)', 'จำนวน หัตถการ Perm (ครั้ง)', 'จำนวน หัตถการ DLC (ครั้ง)',
+                'หน่วยไต 2 จำนวน ครั้งการล้างไต Hemodialysis (ครั้ง)', 'หน่วยไต 2 จำนวน หัตถการ AVF,AVG (ครั้ง)', 'หน่วยไต 2 จำนวน หัตถการ Perm (ครั้ง)', 'หน่วยไต 2 จำนวน หัตถการ DLC (ครั้ง)',
+                'จำนวนผู้ป่วย CAPD ติดเชื้อ peritonitis', 'จำนวนผู้ป่วย CAPD ติดเชื้อ Exsit site',
+                'จำนวนการทำ Tenckhoff catheter', 'จำนวนการทำสาย Perm', 'จำนวนการทำสาย DLC',
+                'จำนวนวันคาสาย Perm', 'จำนวนวันคาสาย DLC',
+                'หน่วยไต 2 จำนวนวันคาสาย Perm', 'หน่วยไต 2 จำนวนวันคาสาย DLC']
         };
         // หน่วยที่เลือกได้ต่อแบบฟอร์ม (dropdown — กันพิมพ์ผิด · ค่า = รหัสหน่วย ตรงกับแท็บ)
         const PC_UNITS = {
@@ -9661,21 +9663,22 @@
             const list = PC_SHARED.concat(PC_GROUPS[form] || [], PC_TAIL);
             const units = PC_UNITS[form] || [];
             wrap.innerHTML = list.map(function (h) {
-                const num = pcIsNumeric(h) && !/หน่วยงาน|รายงานยอด|ลงชื่อ/.test(h);
+                const num = pcIsNumeric(h) && !/หอผู้ป่วย|หน่วยงาน|รายงานยอด|ลงชื่อ/.test(h);
                 const id = 'pc_f_' + btoa(unescape(encodeURIComponent(h))).replace(/[^a-zA-Z0-9]/g, '');
-                // หน่วยงาน → dropdown (กันพิมพ์ผิด / match แท็บชัวร์)
-                if (h === 'หน่วยงาน') {
+                // หอผู้ป่วย → dropdown (กันพิมพ์ผิด / match แท็บชัวร์) · แสดง label ว่า "หน่วยงาน"
+                if (h === 'หอผู้ป่วย') {
                     const opts = '<option value="">— เลือกหน่วย —</option>' +
                         units.map(function (u) { return '<option value="' + u + '">' + u + '</option>'; }).join('');
-                    return '<div><label class="block text-xs font-medium text-slate-500 mb-1">' + h + '</label>' +
-                        '<select id="' + id + '" data-h="หน่วยงาน" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">' + opts + '</select></div>';
+                    return '<div><label class="block text-xs font-medium text-slate-500 mb-1">หน่วยงาน</label>' +
+                        '<select id="' + id + '" data-h="หอผู้ป่วย" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400">' + opts + '</select></div>';
                 }
                 const ph = h === 'รายงานยอดประจำเดือน' ? ' placeholder="เช่น ต.ค. 2568"' : '';
-                return '<div><label class="block text-xs font-medium text-slate-500 mb-1">' + h + '</label>' +
+                const hint = h === 'จำนวนเด็กเกิดมีชีพ (ราย)' ? '<span class="text-[10px] text-slate-400"> (เฉพาะ obw)</span>' : '';
+                return '<div><label class="block text-xs font-medium text-slate-500 mb-1">' + h + hint + '</label>' +
                     '<input id="' + id + '" data-h="' + h.replace(/"/g, '&quot;') + '" type="' + (num ? 'number' : 'text') + '"' + (num ? ' min="0" inputmode="numeric"' : '') + ph +
                     ' class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"></div>';
             }).join('');
-            pcStatus('พร้อมกรอก · แบบ ' + form + ' → แท็บรวม “หัตถการ” (' + list.length + ' ช่อง)', 'text-slate-400');
+            pcStatus('พร้อมกรอก · แบบ ' + form + ' → บันทึกแยกลงแท็บหน่วย (' + list.length + ' ช่อง)', 'text-slate-400');
         }
         function pcCollect() {
             const rec = {};
@@ -9688,18 +9691,19 @@
         async function pcSave() {
             const form = document.getElementById('pc_form').value;
             const rec = pcCollect();
-            rec['แบบฟอร์ม'] = form;   // บันทึกว่ามาจากแบบไหน (MMW/HDU)
-            if (Object.keys(rec).length <= 1) { pcStatus('⚠️ ยังไม่ได้กรอกข้อมูล', 'text-rose-600'); return; }
-            if (!rec['หน่วยงาน']) { pcStatus('⚠️ กรุณาระบุ “หน่วยงาน”', 'text-rose-600'); return; }
+            const unit = (rec['หอผู้ป่วย'] || '').trim();   // รหัสหน่วย (dropdown) → ใช้เลือกแท็บ
+            if (!unit) { pcStatus('⚠️ กรุณาเลือก “หน่วยงาน”', 'text-rose-600'); return; }
+            if (Object.keys(rec).length <= 2) { pcStatus('⚠️ ยังไม่ได้กรอกข้อมูล', 'text-rose-600'); return; }
             const url = recSaveUrl();
             if (!url) { pcStatus('⚠️ ยังไม่ได้ตั้งค่า URL', 'text-rose-600'); return; }
-            pcStatus('กำลังบันทึกลงแท็บรวม “หัตถการ”...', 'text-slate-500');
+            const tabName = unit.toUpperCase();
+            pcStatus('กำลังบันทึกลงแท็บหน่วย “' + tabName + '”...', 'text-slate-500');
             try {
                 let ping = null; try { ping = await jsonpFrom(url, 'action=ping'); } catch (e) { }
                 if (!ping || !(ping.version === 'record-v1')) { pcStatus('⚠️ Apps Script ยังไม่พร้อม — Deploy เวอร์ชันล่าสุดก่อน', 'text-rose-600'); return; }
-                await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'addUnified', record: rec }) });
-                pcStatus('✅ บันทึกลงแท็บ “หัตถการ” แล้ว · ' + (rec['หน่วยงาน'] || '') + ' · ' + form + ' · ' + (rec['รายงานยอดประจำเดือน'] || ''), 'text-emerald-600');
-                document.querySelectorAll('#pc_fields [data-h]').forEach(function (el) { if (!/หน่วยงาน|รายงานยอด/.test(el.getAttribute('data-h'))) el.value = ''; });
+                await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'addMonthly', sheet: unit, record: rec }) });
+                pcStatus('✅ บันทึกลงแท็บ “' + tabName + '” แล้ว · ' + unit + ' · ' + (rec['รายงานยอดประจำเดือน'] || ''), 'text-emerald-600');
+                document.querySelectorAll('#pc_fields [data-h]').forEach(function (el) { if (!/หอผู้ป่วย|รายงานยอด/.test(el.getAttribute('data-h'))) el.value = ''; });
             } catch (e) { pcStatus('⚠️ บันทึกไม่สำเร็จ: ' + e.message, 'text-rose-600'); }
         }
         function pcCopyLink() {
