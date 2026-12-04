@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04b</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04c</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -2586,7 +2586,7 @@
                     venN: num(pick(r, ['VAP1'])),                         // จำนวนคนใช้เครื่องช่วยหายใจ
                     lineN: num(pick(r, ['CLABSI1'])),                     // จำนวนคนใช้สายหลอดเลือด
                     // ตัวหารหน่วยพิเศษ (จำนวนครั้ง) แยกตามชนิด:
-                    //   INFECT CAPD -> CAPD · CLABSI/EXSIT SITE/BSI (HD) -> HD1
+                    //   INFECT CAPD + EXSIT SITE (ติดเชื้อรูออกสาย) -> CAPD · CLABSI/BSI (HD) -> HD1
                     capdN: num(pick(r, ['CAPD'])),   // จำนวนครั้งล้างไตทางช่องท้อง (CAPD)
                     hd1N: num(pick(r, ['HD1'])),     // จำนวนครั้งฟอกเลือด (HD)
                     // ตัวหารกลุ่ม Line (สายสวน/เส้นเลือดเทียม) แยกแต่ละชนิด + รวม
@@ -2943,6 +2943,8 @@
         function specialUnitOf(d) { return (d.rawSITE || '').toString().toUpperCase() || '(ไม่ระบุ)'; }
         // กลุ่ม Line (สายสวน/เส้นเลือดเทียม): จับจาก SITE ที่เกี่ยวกับสายหลอดเลือด/เส้นเลือดเทียม
         function isLineUnit(u) { return /CLABSI|CVC|CENTRAL|\bLINE\b|EXIT|CATHETER|PERM|DLC|AVF|AVG|FISTULA|GRAFT|เส้นเลือด|สายสวนหลอด/i.test(u || ''); }
+        // CAPD: รวมเยื่อบุช่องท้องอักเสบ (Infect CAPD) + ติดเชื้อรูออกสาย (Exsit site / exit site)
+        function isCapdSite(u) { return /CAPD|PERITONITIS|EXSIT|EXIT.?SITE|รูออกสาย/i.test(u || ''); }
         const INDICATOR_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTj9sgM8ezxJ89owzZUnYwkQnzbNso4xZ3LQD6tH1gv7VSS2LY_CUi-Blc2MF1oGJOFWkeNumotrb54/pub?gid=1799512390&single=true&output=csv';
         let postdcChartInstance = null;
         let pdcCmpChartInstance = null;
@@ -7284,7 +7286,7 @@
 
         // ตัวหารของแต่ละชนิดการติดเชื้อ: CAPD -> ยอด CAPD, ชนิด HD อื่น -> ยอด HD1
         function specialDenFor(siteName, totCAPD, totHD1) {
-            return (siteName || '').toString().toUpperCase().includes('CAPD') ? totCAPD : totHD1;
+            return isCapdSite(siteName) ? totCAPD : totHD1;
         }
         function updateSpecialView() {
             const rows = getRowsForWards();
@@ -7294,7 +7296,7 @@
             const totAVF = rows.reduce((a, r) => a + (r.accAVF || 0), 0);   // ครั้งฟอกผ่าน AVF/AVG (ตัวหาร BSI)
             const totLine = rows.reduce((a, r) => a + (r.lineAccN || 0), 0);
             const allGroups = aggregateSpecial(rows);
-            const isCapd = g => (g.unit || '').toUpperCase().includes('CAPD');
+            const isCapd = g => isCapdSite(g.unit);
             const capdGroups = allGroups.filter(isCapd).sort((a, b) => b.n - a.n);
             const lineGroups = allGroups.filter(g => !isCapd(g) && isLineUnit(g.unit)).sort((a, b) => b.n - a.n);
             const hdGroups = allGroups.filter(g => !isCapd(g) && !isLineUnit(g.unit)).sort((a, b) => b.n - a.n);
@@ -7437,7 +7439,7 @@
             const totAVF = allRows.reduce((a, r) => a + (r.accAVF || 0), 0);
             const totLine = allRows.reduce((a, r) => a + (r.lineAccN || 0), 0);
             const groups = aggregateSpecial(allRows).map(g => {
-                const capd = (g.unit || '').toUpperCase().includes('CAPD');
+                const capd = isCapdSite(g.unit);
                 const line = !capd && isLineUnit(g.unit);
                 const grp = capd ? 'CAPD' : (line ? 'Line' : 'HD');
                 const den = capd ? totCAPD : (line ? totLine : (/BSI/i.test(g.unit) ? totAVF : totHD1));   // HD: BSI ใช้ AVF/AVG
