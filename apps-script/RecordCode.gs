@@ -256,13 +256,14 @@ function recAddMonthly_(body) {
 // ========================================================================
 var REC_LOGIN = { SHEET: 'Users', SALT: 'sswh-ic-2569' };
 var REC_MENU_KEYS = ['dashboard', 'wards', 'mdr', 'service', 'indicator', 'analysis',
-  'report', 'org', 'patient', 'compare', 'surv', 'verify', 'special', 'postdc', 'control', 'risk', 'record'];
+  'report', 'org', 'patient', 'compare', 'surv', 'verify', 'special', 'postdc', 'control', 'risk', 'record', 'procedure'];
 var REC_MENU_LABELS = {
   dashboard: 'แดชบอร์ด', wards: 'สรุปรายหอผู้ป่วย', mdr: 'เชื้อดื้อยา (MDR)', service: 'สถิติบริการ',
   indicator: 'ตัวชี้วัด', analysis: 'บทวิเคราะห์', report: 'สรุปรายงาน', org: 'เชื้อก่อโรค HAI',
   patient: 'วิเคราะห์ผู้ป่วย', compare: 'เปรียบเทียบ', surv: 'ประสิทธิภาพการเฝ้าระวัง',
   verify: 'ตรวจสอบสงสัยการติดเชื้อ', special: 'เฝ้าระวังหน่วยพิเศษ', postdc: 'เฝ้าระวัง Post discharge',
-  control: 'Control Chart', risk: 'Risk register', record: 'แบบบันทึกผู้ป่วย HAI'
+  control: 'Control Chart', risk: 'Risk register', record: 'แบบบันทึกผู้ป่วย HAI',
+  procedure: 'บันทึกรายการหัตถการ'
 };
 function recNormMenu_(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/[\s()·\-–_.]/g, ''); }
 function recHeaderKey_(h) {
