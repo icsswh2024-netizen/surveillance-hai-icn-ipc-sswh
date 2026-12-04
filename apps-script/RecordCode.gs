@@ -219,8 +219,14 @@ function recAddUnified_(body) {
   return recJson_({ ok: true, action: 'addUnified', sheet: PROC_SHEET, matched: matched, unmatched: unmatched, lastRow: sh.getLastRow() });
 }
 
-// บันทึกรายการหัตถการ/ยอดประจำเดือน ต่อท้ายแท็บ MMW หรือ HDU (จับคู่ตามหัวคอลัมน์จริง)
-var MONTHLY_SHEETS = { MMW: 'MMW', HDU: 'HDU' };   // เพิ่มหน่วยใหม่ที่นี่ได้ในอนาคต
+// บันทึกรายการหัตถการ/ยอดประจำเดือน ต่อท้ายแท็บหน่วย (จับคู่ตามหัวคอลัมน์จริง)
+//   key = ชื่อหน่วย (ตัวพิมพ์ใหญ่) · value = ชื่อแท็บจริง (case-sensitive)
+var MONTHLY_SHEETS = {
+  FMW: 'FMW', MMW: 'MMW', ICU: 'ICU', SU: 'SU', COHORT: 'Cohort', FSW: 'FSW',
+  PED: 'PED', MSW: 'MSW', OBW: 'OBW', NICU: 'NICU',
+  PW61: 'PW61', PW62: 'PW62', PW63: 'PW63', PW64: 'PW64', PW5: 'PW5',
+  HDU: 'HDU', PSY: 'psy', SICU: 'SICU'
+};
 function recAddMonthly_(body) {
   const name = MONTHLY_SHEETS[String(body.sheet || '').toUpperCase()];
   if (!name) return recJson_({ ok: false, note: 'sheet ไม่ถูกต้อง: ' + body.sheet });
