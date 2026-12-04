@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04a</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04b</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -1767,7 +1767,7 @@
                 <!-- การทำ HD แยกตามชนิดสาย (ทุกสาย) × การติดเชื้อ -->
                 <div class="px-6 pt-5 pb-2 border-t border-slate-100">
                     <h4 class="text-sm font-semibold text-slate-700">การทำ HD แยกตามชนิดสาย × การติดเชื้อ</h4>
-                    <p class="text-xs text-slate-400 mt-1">จำนวนครั้งฟอกแยกตามชนิดสาย + ร้อยละ · การติดเชื้อที่เกี่ยวข้อง (BSI ผูกกับ AVF/AVG)</p>
+                    <p class="text-xs text-slate-400 mt-1">จำนวนครั้งฟอกแยกตามชนิดสาย + ร้อยละ · การติดเชื้อที่เกี่ยวข้อง — <b>AVF/AVG</b> ÷ ครั้งฟอก · <b>Perm/DLC</b> ÷ วันคาสาย (ต่อ 1,000)</p>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-600 whitespace-nowrap">
@@ -2595,6 +2595,12 @@
                     accPerm: num(pick(r, ['Perm'])),
                     accDLC: num(pick(r, ['DLC'])),
                     lineAccN: num(pick(r, ['Line'])) + num(pick(r, ['AVF,AVG', 'AVF', 'AVG'])) + num(pick(r, ['Perm'])) + num(pick(r, ['DLC'])),
+                    // ---- หน่วยไตเทียม: วันคาสาย (catheter-days) ตัวหาร BSI/1000 วันคาสาย + จำนวนทำสาย ----
+                    permDay: num(pick(r, ['วันคาสาย Perm', 'วันคาสายPerm'])),
+                    dlcDay: num(pick(r, ['วันคาสาย DLC', 'วันคาสายDLC'])),
+                    tenckhoff: num(pick(r, ['Tenckhoff'])),
+                    wPerm: num(pick(r, ['ทำสาย Perm', 'ทำสายPerm'])),
+                    wDLC: num(pick(r, ['ทำสาย DLC', 'ทำสายDLC'])),
                     // ประเภทแผลผ่าตัด (Wound class) 1-4 + SSI แยกชนิดผ่าตัด
                     w1: num(pick(r, ['1'])), w2: num(pick(r, ['2'])), w3: num(pick(r, ['3'])), w4: num(pick(r, ['4'])),
                     ssiType: pick(r, ['ชนิดSSI', 'ชนิด SSI']).toString().trim(),  // ประเภทแผลผ่าตัด (1-4 หรือ clean/…)
@@ -7324,16 +7330,21 @@
             if (hdlb) {
                 const bsiGroups = hdGroups.filter(g => /BSI/i.test(g.unit));
                 const bsiN = bsiGroups.reduce((a, g) => a + g.n, 0);
+                // ตัวหารวันคาสาย (catheter-days) + เคสติดเชื้อแยกตามชนิดสาย (จาก SITE)
+                const totPermDay = rows.reduce((a, r) => a + (r.permDay || 0), 0);
+                const totDlcDay = rows.reduce((a, r) => a + (r.dlcDay || 0), 0);
+                const permN = lineGroups.filter(g => /PERM/i.test(g.unit)).reduce((a, g) => a + g.n, 0);
+                const dlcN = lineGroups.filter(g => /DLC/i.test(g.unit)).reduce((a, g) => a + g.n, 0);
                 const lines = [
-                    { k: 'AVF/AVG', v: totAVF, site: 'BSI', n: bsiN, den: totAVF },
-                    { k: 'Perm', v: rows.reduce((a, r) => a + (r.accPerm || 0), 0), site: '—', n: null, den: null },
-                    { k: 'DLC', v: rows.reduce((a, r) => a + (r.accDLC || 0), 0), site: '—', n: null, den: null },
+                    { k: 'AVF/AVG', v: totAVF, site: 'BSI', n: bsiN, den: totAVF, du: 'ครั้ง' },
+                    { k: 'Perm', v: rows.reduce((a, r) => a + (r.accPerm || 0), 0), site: 'BSI', n: permN, den: totPermDay, du: 'วันคาสาย' },
+                    { k: 'DLC', v: rows.reduce((a, r) => a + (r.accDLC || 0), 0), site: 'BSI', n: dlcN, den: totDlcDay, du: 'วันคาสาย' },
                     { k: 'Line', v: rows.reduce((a, r) => a + (r.accLine || 0), 0), site: '—', n: null, den: null }
                 ];
                 const tt = lines.reduce((a, p) => a + p.v, 0);
                 hdlb.innerHTML = lines.map(p => {
                     const pct = tt ? +(p.v / tt * 100).toFixed(2) : 0;
-                    const rateTxt = (p.n != null && p.den) ? fmtRate(rate(p.n, p.den, 1000)) : '—';
+                    const rateTxt = (p.n != null && p.den) ? fmtRate(rate(p.n, p.den, 1000)) + '<span class="text-[10px] text-slate-400 font-normal"> /1k ' + (p.du || '') + '</span>' : '—';
                     return '<tr class="hover:bg-slate-50"><td class="py-3 px-4 font-medium text-slate-700">' + p.k + '</td>' +
                         '<td class="py-3 px-4 text-right">' + Math.round(p.v).toLocaleString() + '</td>' +
                         '<td class="py-3 px-4 text-right text-slate-500">' + pct + '%</td>' +
