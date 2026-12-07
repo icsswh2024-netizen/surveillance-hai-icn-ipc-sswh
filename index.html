@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-04i</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07a</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9904,8 +9904,10 @@
             const chips = [['all', 'ทั้งหมด', rows.length], ['pending', 'รอยืนยัน', cnt.pending], ['hai', 'HAI', cnt.hai], ['nohai', 'ไม่ติดเชื้อ', cnt.nohai], ['poa', 'POA', cnt.poa]];
             const fw = document.getElementById('verifyFilters');
             if (fw) fw.innerHTML = chips.map(([k, l, n]) => '<button class="verify-chip text-sm rounded-full px-3 py-1 border ' + (verifyFilter === k ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-600 border-slate-200 hover:border-sky-400') + '" data-k="' + k + '">' + l + ' <span class="opacity-70">(' + n + ')</span></button>').join('');
-            // การ์ด — จัดกลุ่มตามหน่วยงาน (พรีเมียม)
-            const list = rows.filter(r => verifyFilter === 'all' || verifyStatus(r).key === verifyFilter);
+            // การ์ด — จัดกลุ่มตามหน่วยงาน (พรีเมียม) · เรียงรายการล่าสุดก่อน (ตามประทับเวลา)
+            const vts = r => { const t = Date.parse((r['ประทับเวลา'] || '').toString()); return isNaN(t) ? 0 : t; };
+            const list = rows.filter(r => verifyFilter === 'all' || verifyStatus(r).key === verifyFilter)
+                .slice().sort((a, b) => vts(b) - vts(a));
             const cards = document.getElementById('verifyCards');
             cards.className = 'space-y-7';   // กลุ่มเรียงแนวตั้ง
             const nm = s => { const t = (s || '').toString().trim(); if (!t) return '—'; return t.charAt(0) + '•••'; };   // ปกปิดชื่อ (PDPA)
@@ -9933,7 +9935,8 @@
                     actBtn('POA', 'POA', 'bg-sky-100 text-sky-700 hover:bg-sky-200') +
                     (confBy ? '<span class="basis-full text-[10px] text-slate-400 mt-0.5">ยืนยันโดย ' + confBy + '</span>' : '') +
                     '</div>';
-                const pendingBtn = acts;
+                // ปุ่มยืนยันผล = เฉพาะแอดมิน IC · icwn/ผู้ใช้ทั่วไป ดูสถานะได้แต่ยืนยันไม่ได้
+                const pendingBtn = recIsAdmin() ? acts : '';
                 const details = [
                     field('ตำแหน่งยืนยัน', r['ตำแหน่งหารติดเชื้อ']),
                     field('หน่วย', r['หน่วย']),
