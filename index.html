@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07f</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07g</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9864,7 +9864,7 @@
         const VERIFY_FORM_SHEET = 'การตอบแบบฟอร์ม 1';
         const VERIFY_CSV_URL = 'https://docs.google.com/spreadsheets/d/' + VERIFY_SHEET_ID + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(VERIFY_FORM_SHEET);
         const VERIFY_FORM_URL = 'https://docs.google.com/spreadsheets/d/' + VERIFY_SHEET_ID + '/edit';
-        let VERIFY_ROWS = [], VERIFY_LOADED = false, verifyFilter = 'all', verifyUnit = null, verifyCat = null;
+        let VERIFY_ROWS = [], VERIFY_LOADED = false, verifyFilter = 'all', verifyUnit = null, verifyCat = null, verifyResult = null;
         // จำแนกสถานะจากคอลัมน์ "ผลการวินิจฉัย" (ว่าง = ยังไม่ยืนยัน)
         function verifyStatus(r) {
             const dx = (r['ผลการวินิจฉัย'] || '').toString().trim().toLowerCase().replace(/\s/g, '');
@@ -9994,10 +9994,18 @@
             const groupByUnit = arr => { const g = {}; arr.forEach(r => { const w = (r['หอผู้ป่วย'] || '').toString().trim() || 'ไม่ระบุหน่วยงาน'; (g[w] = g[w] || []).push(r); }); return g; };
             const pendingList = list.filter(r => !isDone(r));
             const doneList = list.filter(r => isDone(r));
-            const catList = verifyCat === 'done' ? doneList : pendingList;
-            const catMeta = verifyCat === 'done'
-                ? { title: 'สถานะยืนยันเรียบร้อยแล้ว', color: '#10b981', grad: 'from-emerald-600 to-teal-600', icon: '✅' }
-                : { title: 'สถานะรายงานใหม่รอยืนยัน', color: '#f59e0b', grad: 'from-amber-500 to-orange-500', icon: '🔔' };
+            const RESULT_META = {
+                hai: { label: 'ติดเชื้อ (HAI)', color: '#e11d48', grad: 'from-rose-500 to-pink-600', icon: '🦠' },
+                nohai: { label: 'ไม่ติดเชื้อ', color: '#10b981', grad: 'from-emerald-500 to-teal-600', icon: '✓' },
+                poa: { label: 'ติดเชื้อจากที่อื่น (POA)', color: '#0ea5e9', grad: 'from-sky-500 to-blue-600', icon: '📥' },
+                other: { label: 'อื่นๆ', color: '#64748b', grad: 'from-slate-500 to-slate-700', icon: '•' }
+            };
+            let catList = verifyCat === 'done' ? doneList : pendingList;
+            if (verifyCat === 'done' && verifyResult) catList = catList.filter(r => verifyStatus(r).key === verifyResult);
+            let catMeta;
+            if (verifyCat === 'done' && verifyResult) { const rm = RESULT_META[verifyResult] || RESULT_META.other; catMeta = { title: 'ยืนยันแล้ว · ' + rm.label, color: rm.color, grad: rm.grad, icon: '✅' }; }
+            else if (verifyCat === 'done') catMeta = { title: 'สถานะยืนยันเรียบร้อยแล้ว', color: '#10b981', grad: 'from-emerald-600 to-teal-600', icon: '✅' };
+            else catMeta = { title: 'สถานะรายงานใหม่รอยืนยัน', color: '#f59e0b', grad: 'from-amber-500 to-orange-500', icon: '🔔' };
             const tint = (hex, a) => { const m = hex.replace('#', ''); return 'rgba(' + parseInt(m.slice(0, 2), 16) + ',' + parseInt(m.slice(2, 4), 16) + ',' + parseInt(m.slice(4, 6), 16) + ',' + a + ')'; };
             const stat = (color, n, label) => '<div class="flex items-center justify-between text-sm rounded-xl px-3 py-2" style="background:' + tint(color, 0.1) + ';border:1px solid ' + tint(color, 0.22) + '"><span class="inline-flex items-center gap-2 font-medium" style="color:' + color + '"><span class="w-2.5 h-2.5 rounded-full" style="background:' + color + '"></span>' + label + '</span><span class="font-extrabold" style="color:' + color + '">' + n + '</span></div>';
             const backBtn = (label, sub) => '<button id="verifyBack" class="group inline-flex items-center gap-3 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 px-4 py-2.5 transition-all">' +
@@ -10012,40 +10020,51 @@
                     '<div class="flex items-center gap-3"><span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 font-bold">' + esc(verifyUnit).slice(0, 3) + '</span><div><div class="font-bold leading-tight">' + esc(verifyUnit) + '</div><div class="text-[11px] text-white/70">' + gr.length + ' ราย · ' + catMeta.title + '</div></div></div></div>' +
                     '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">' + (gr.length ? gr.map(renderCard).join('') : '<p class="text-slate-400 text-center py-8 col-span-full">— ไม่มีรายการ —</p>') + '</div>';
                 const bk = document.getElementById('verifyBack'); if (bk) bk.addEventListener('click', () => { verifyUnit = null; renderVerify(); });   // → กลับระดับ 2 (รายหน่วย)
-            } else if (verifyCat) {
-                // ===== ระดับ 2: การ์ดหน่วยในสถานะที่เลือก =====
+            } else if (verifyCat === 'pending' || (verifyCat === 'done' && verifyResult)) {
+                // ===== ระดับ 2: การ์ดหน่วยในสถานะ/ผลที่เลือก =====
                 const grp = groupByUnit(catList);
                 const units = Object.keys(grp).sort((a, b) => grp[b].length - grp[a].length || a.localeCompare(b));
                 const unitCard = w => { const gr = grp[w]; const gc = gcountOf(gr);
-                    const stats = verifyCat === 'done'
-                        ? stat('#e11d48', gc.hai, 'ติดเชื้อ (HAI)') + stat('#10b981', gc.nohai, 'ไม่ติดเชื้อ') + stat('#0ea5e9', gc.poa, 'POA') + (gc.other ? stat('#64748b', gc.other, 'อื่นๆ') : '')
-                        : stat('#f59e0b', gc.pending, 'รอยืนยัน');
+                    const stats = verifyCat === 'pending'
+                        ? stat('#f59e0b', gc.pending, 'รอยืนยัน')
+                        : stat(catMeta.color, gr.length, (RESULT_META[verifyResult] || RESULT_META.other).label);
                     return '<button class="verify-unit text-left rounded-2xl bg-white border border-slate-100 shadow-sm p-5 hover:-translate-y-0.5 transition-transform" data-unit="' + esc(w).replace(/"/g, '&quot;') + '">' +
                         '<div class="flex items-center gap-3"><span class="inline-flex items-center justify-center w-11 h-11 rounded-xl text-white font-bold shadow" style="background:linear-gradient(135deg,' + catMeta.color + ',#0f172a)">' + esc(w).slice(0, 3) + '</span><div><h4 class="font-bold text-slate-800 leading-tight">' + esc(w) + '</h4><p class="text-[11px] text-slate-400">' + gr.length + ' รายงาน</p></div></div>' +
                         '<div class="mt-4 space-y-2">' + stats + '</div>' +
                         '<div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold" style="color:' + catMeta.color + '">ดูรายผู้ป่วย →</div></button>';
                 };
-                cards.innerHTML = '<div>' + backBtn('← กลับหน้าสถานะ', 'เลือกสถานะอื่น') + '</div>' +
+                const backLabel = verifyCat === 'done' ? '← กลับหน้าผลยืนยัน' : '← กลับหน้าสถานะ';
+                cards.innerHTML = '<div>' + backBtn(backLabel, 'เลือกสถานะ/ผลอื่น') + '</div>' +
                     '<div class="flex items-center gap-2" style="color:' + catMeta.color + '"><span class="text-xl">' + catMeta.icon + '</span><span class="font-bold text-lg">' + catMeta.title + '</span><span class="text-xs font-medium text-slate-400">' + units.length + ' หน่วย · ' + catList.length + ' ราย</span></div>' +
-                    (units.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">' + units.map(unitCard).join('') + '</div>' : '<p class="text-slate-400 text-center py-8">— ไม่มีรายการในสถานะนี้ —</p>');
-                const bk2 = document.getElementById('verifyBack'); if (bk2) bk2.addEventListener('click', () => { verifyCat = null; verifyUnit = null; renderVerify(); });   // → กลับระดับ 1 (การ์ดสถานะ)
+                    (units.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">' + units.map(unitCard).join('') + '</div>' : '<p class="text-slate-400 text-center py-8">— ไม่มีรายการ —</p>');
+                const bk2 = document.getElementById('verifyBack'); if (bk2) bk2.addEventListener('click', () => { verifyCat = null; verifyResult = null; verifyUnit = null; renderVerify(); });   // → กลับระดับ 1
                 cards.querySelectorAll('.verify-unit').forEach(b => b.addEventListener('click', () => { verifyUnit = b.dataset.unit; renderVerify(); }));
             } else {
-                // ===== ระดับ 1: การ์ดสถานะพรีเมียม 2 ใบ (ภาพรวม + รายหน่วย) =====
+                // ===== ระดับ 1: การ์ดสถานะพรีเมียม — รอยืนยัน (ใบเดียว) + ยืนยันแล้ว (แผงซ้อนการ์ดผล) =====
                 const pUnits = Object.keys(groupByUnit(pendingList)).length;
                 const dUnits = Object.keys(groupByUnit(doneList)).length;
-                const catCard = (cat, title, icon, grad, count, units, sub, isNew) =>
-                    '<button class="verify-cat text-left rounded-3xl p-6 text-white shadow-lg bg-gradient-to-br ' + grad + ' hover:-translate-y-0.5 transition-transform relative overflow-hidden" data-cat="' + cat + '">' +
-                    '<div class="flex items-start justify-between"><span class="text-4xl">' + icon + '</span>' + (isNew && count ? '<span class="text-[11px] font-bold bg-white/25 px-2 py-0.5 rounded-full">● ใหม่</span>' : '') + '</div>' +
-                    '<div class="mt-4 text-5xl font-extrabold leading-none">' + count + '</div>' +
-                    '<div class="mt-1 text-sm font-semibold text-white/90">' + title + '</div>' +
-                    '<div class="mt-3 text-xs text-white/70">' + units + ' หน่วย · ' + sub + '</div>' +
-                    '<div class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-white/95">เปิดดูรายหน่วย →</div></button>';
-                cards.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">' +
-                    catCard('pending', 'สถานะรายงานใหม่รอยืนยัน', '🔔', 'from-amber-500 to-orange-500', pendingList.length, pUnits, 'รอการยืนยันจากแอดมิน IC', true) +
-                    catCard('done', 'สถานะยืนยันเรียบร้อยแล้ว', '✅', 'from-emerald-600 to-teal-600', doneList.length, dUnits, 'ยืนยันผลแล้ว (HAI/ไม่ติดเชื้อ/POA)', false) +
-                    '</div>';
-                cards.querySelectorAll('.verify-cat').forEach(b => b.addEventListener('click', () => { verifyCat = b.dataset.cat; verifyUnit = null; renderVerify(); }));
+                const dCountOf = key => doneList.filter(r => verifyStatus(r).key === key).length;
+                // การ์ด "รอยืนยัน" (คลิกทั้งใบ → รายหน่วย)
+                const pendingCard = '<button class="verify-cat text-left rounded-3xl p-6 text-white shadow-lg bg-gradient-to-br from-amber-500 to-orange-500 hover:-translate-y-0.5 transition-transform flex flex-col" data-cat="pending">' +
+                    '<div class="flex items-start justify-between"><span class="text-4xl">🔔</span>' + (pendingList.length ? '<span class="text-[11px] font-bold bg-white/25 px-2 py-0.5 rounded-full">● ใหม่</span>' : '') + '</div>' +
+                    '<div class="mt-4 text-5xl font-extrabold leading-none">' + pendingList.length + '</div>' +
+                    '<div class="mt-1 text-sm font-semibold text-white/90">สถานะรายงานใหม่รอยืนยัน</div>' +
+                    '<div class="mt-3 text-xs text-white/70">' + pUnits + ' หน่วย · รอการยืนยันจากแอดมิน IC</div>' +
+                    '<div class="mt-auto pt-4 inline-flex items-center gap-1 text-sm font-semibold text-white/95">เปิดดูรายหน่วย →</div></button>';
+                // แผง "ยืนยันแล้ว" (ซ้อนการ์ดผลพรีเมียม ติดเชื้อ/ไม่ติดเชื้อ/POA → คลิกแต่ละใบดูรายหน่วย)
+                const resKeys = ['hai', 'nohai', 'poa'].concat(dCountOf('other') ? ['other'] : []);
+                const resCard = key => { const rm = RESULT_META[key]; const n = dCountOf(key);
+                    return '<button class="verify-res text-left rounded-2xl p-4 text-white shadow-md bg-gradient-to-br ' + rm.grad + ' hover:-translate-y-0.5 transition-transform" data-result="' + key + '">' +
+                        '<div class="flex items-center justify-between"><span class="text-2xl">' + rm.icon + '</span><span class="text-2xl font-extrabold">' + n + '</span></div>' +
+                        '<div class="mt-2 text-xs font-semibold text-white/95">' + rm.label + '</div>' +
+                        '<div class="mt-1 text-[11px] text-white/70">ดูรายหน่วย →</div></button>';
+                };
+                const donePanel = '<div class="rounded-3xl p-5 bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-lg">' +
+                    '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-3"><span class="text-3xl">✅</span><div><div class="font-bold leading-tight">สถานะยืนยันเรียบร้อยแล้ว</div><div class="text-[11px] text-white/70">' + dUnits + ' หน่วย · ยืนยันผลแล้ว</div></div></div><div class="text-4xl font-extrabold">' + doneList.length + '</div></div>' +
+                    '<div class="mt-4 grid grid-cols-1 ' + (resKeys.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2') + ' gap-3">' + resKeys.map(resCard).join('') + '</div></div>';
+                cards.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">' + pendingCard + donePanel + '</div>';
+                cards.querySelectorAll('.verify-cat').forEach(b => b.addEventListener('click', () => { verifyCat = b.dataset.cat; verifyResult = null; verifyUnit = null; renderVerify(); }));
+                cards.querySelectorAll('.verify-res').forEach(b => b.addEventListener('click', () => { verifyCat = 'done'; verifyResult = b.dataset.result; verifyUnit = null; renderVerify(); }));
             }
             const empty = document.getElementById('verifyEmpty'); if (empty) empty.hidden = list.length > 0;
             fw && fw.querySelectorAll('.verify-chip').forEach(b => b.addEventListener('click', () => { verifyFilter = b.dataset.k; renderVerify(); }));
