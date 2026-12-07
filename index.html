@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07g</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07h</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -10040,29 +10040,29 @@
                 const bk2 = document.getElementById('verifyBack'); if (bk2) bk2.addEventListener('click', () => { verifyCat = null; verifyResult = null; verifyUnit = null; renderVerify(); });   // → กลับระดับ 1
                 cards.querySelectorAll('.verify-unit').forEach(b => b.addEventListener('click', () => { verifyUnit = b.dataset.unit; renderVerify(); }));
             } else {
-                // ===== ระดับ 1: การ์ดสถานะพรีเมียม — รอยืนยัน (ใบเดียว) + ยืนยันแล้ว (แผงซ้อนการ์ดผล) =====
+                // ===== ระดับ 1: 4 การ์ดสถานะ ธีมพรีเมียมโทนสว่าง (พื้นขาว + แอคเซนต์สี) =====
                 const pUnits = Object.keys(groupByUnit(pendingList)).length;
-                const dUnits = Object.keys(groupByUnit(doneList)).length;
                 const dCountOf = key => doneList.filter(r => verifyStatus(r).key === key).length;
-                // การ์ด "รอยืนยัน" (คลิกทั้งใบ → รายหน่วย)
-                const pendingCard = '<button class="verify-cat text-left rounded-3xl p-6 text-white shadow-lg bg-gradient-to-br from-amber-500 to-orange-500 hover:-translate-y-0.5 transition-transform flex flex-col" data-cat="pending">' +
-                    '<div class="flex items-start justify-between"><span class="text-4xl">🔔</span>' + (pendingList.length ? '<span class="text-[11px] font-bold bg-white/25 px-2 py-0.5 rounded-full">● ใหม่</span>' : '') + '</div>' +
-                    '<div class="mt-4 text-5xl font-extrabold leading-none">' + pendingList.length + '</div>' +
-                    '<div class="mt-1 text-sm font-semibold text-white/90">สถานะรายงานใหม่รอยืนยัน</div>' +
-                    '<div class="mt-3 text-xs text-white/70">' + pUnits + ' หน่วย · รอการยืนยันจากแอดมิน IC</div>' +
-                    '<div class="mt-auto pt-4 inline-flex items-center gap-1 text-sm font-semibold text-white/95">เปิดดูรายหน่วย →</div></button>';
-                // แผง "ยืนยันแล้ว" (ซ้อนการ์ดผลพรีเมียม ติดเชื้อ/ไม่ติดเชื้อ/POA → คลิกแต่ละใบดูรายหน่วย)
-                const resKeys = ['hai', 'nohai', 'poa'].concat(dCountOf('other') ? ['other'] : []);
-                const resCard = key => { const rm = RESULT_META[key]; const n = dCountOf(key);
-                    return '<button class="verify-res text-left rounded-2xl p-4 text-white shadow-md bg-gradient-to-br ' + rm.grad + ' hover:-translate-y-0.5 transition-transform" data-result="' + key + '">' +
-                        '<div class="flex items-center justify-between"><span class="text-2xl">' + rm.icon + '</span><span class="text-2xl font-extrabold">' + n + '</span></div>' +
-                        '<div class="mt-2 text-xs font-semibold text-white/95">' + rm.label + '</div>' +
-                        '<div class="mt-1 text-[11px] text-white/70">ดูรายหน่วย →</div></button>';
-                };
-                const donePanel = '<div class="rounded-3xl p-5 bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-lg">' +
-                    '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-3"><span class="text-3xl">✅</span><div><div class="font-bold leading-tight">สถานะยืนยันเรียบร้อยแล้ว</div><div class="text-[11px] text-white/70">' + dUnits + ' หน่วย · ยืนยันผลแล้ว</div></div></div><div class="text-4xl font-extrabold">' + doneList.length + '</div></div>' +
-                    '<div class="mt-4 grid grid-cols-1 ' + (resKeys.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2') + ' gap-3">' + resKeys.map(resCard).join('') + '</div></div>';
-                cards.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">' + pendingCard + donePanel + '</div>';
+                const unitsOf = key => Object.keys(groupByUnit(doneList.filter(r => verifyStatus(r).key === key))).length;
+                // การ์ดพรีเมียมโทนสว่าง: พื้นขาว · แอคเซนต์สี · เรืองแสงมุมอ่อน ๆ
+                const premCard = (cls, dataAttr, accent, icon, count, title, sub) =>
+                    '<button class="' + cls + ' group text-left bg-white rounded-3xl p-5 border shadow-lg hover:-translate-y-1 hover:shadow-xl transition-all relative overflow-hidden" style="border-color:' + tint(accent, 0.3) + '" ' + dataAttr + '>' +
+                    '<div class="absolute -top-10 -right-10 w-28 h-28 rounded-full blur-2xl" style="background:' + tint(accent, 0.16) + '"></div>' +
+                    '<div class="relative">' +
+                    '<div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-sm" style="background:' + tint(accent, 0.14) + ';color:' + accent + '">' + icon + '</div>' +
+                    '<div class="mt-4 text-4xl font-extrabold leading-none" style="color:' + accent + '">' + count + '</div>' +
+                    '<div class="mt-1.5 text-sm font-bold text-slate-700">' + title + '</div>' +
+                    '<div class="mt-2 text-[11px] text-slate-400 leading-snug">' + sub + '</div>' +
+                    '<div class="mt-3 inline-flex items-center gap-1 text-xs font-semibold group-hover:gap-2 transition-all" style="color:' + accent + '">ดูรายหน่วย →</div>' +
+                    '</div></button>';
+                let html = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">' +
+                    premCard('verify-cat', 'data-cat="pending"', '#f59e0b', '🔔', pendingList.length, 'รายงานใหม่รอยืนยัน', pUnits + ' หน่วย · รอแอดมิน IC') +
+                    premCard('verify-res', 'data-result="hai"', '#e11d48', '🦠', dCountOf('hai'), 'ยืนยันติดเชื้อ (HAI)', unitsOf('hai') + ' หน่วย · ติดเชื้อใน รพ.') +
+                    premCard('verify-res', 'data-result="nohai"', '#10b981', '✓', dCountOf('nohai'), 'ไม่ติดเชื้อ', unitsOf('nohai') + ' หน่วย · No HAI') +
+                    premCard('verify-res', 'data-result="poa"', '#0ea5e9', '📥', dCountOf('poa'), 'ติดเชื้อจากที่อื่น (POA)', unitsOf('poa') + ' หน่วย · Present on admission') +
+                    '</div>';
+                if (dCountOf('other')) html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">' + premCard('verify-res', 'data-result="other"', '#64748b', '•', dCountOf('other'), 'อื่นๆ', unitsOf('other') + ' หน่วย · ผลอื่น') + '</div>';
+                cards.innerHTML = html;
                 cards.querySelectorAll('.verify-cat').forEach(b => b.addEventListener('click', () => { verifyCat = b.dataset.cat; verifyResult = null; verifyUnit = null; renderVerify(); }));
                 cards.querySelectorAll('.verify-res').forEach(b => b.addEventListener('click', () => { verifyCat = 'done'; verifyResult = b.dataset.result; verifyUnit = null; renderVerify(); }));
             }
