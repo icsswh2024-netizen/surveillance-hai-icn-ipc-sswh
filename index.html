@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07a</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07b</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9893,6 +9893,8 @@
         }
         function renderVerify() {
             const esc = s => (s == null ? '' : s.toString()).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+            // ลิงก์ "เปิดฟอร์มเพื่อยืนยัน" = เฉพาะแอดมิน IC (ซ่อนจาก icwn/ผู้ใช้ทั่วไป)
+            const ofBtn = document.getElementById('verifyOpenForm'); if (ofBtn) ofBtn.style.display = recIsAdmin() ? '' : 'none';
             const rows = VERIFY_ROWS.filter(r => (r['หอผู้ป่วย'] || r['HN'] || r['ชื่อ-สกุลผู้ป่วย'] || '').toString().trim() !== '');
             // สรุปสถานะ
             const cnt = { pending: 0, hai: 0, nohai: 0, poa: 0, other: 0 };
