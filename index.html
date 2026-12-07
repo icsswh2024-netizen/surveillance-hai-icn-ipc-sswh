@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07e</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07f</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -10000,16 +10000,18 @@
                 : { title: 'สถานะรายงานใหม่รอยืนยัน', color: '#f59e0b', grad: 'from-amber-500 to-orange-500', icon: '🔔' };
             const tint = (hex, a) => { const m = hex.replace('#', ''); return 'rgba(' + parseInt(m.slice(0, 2), 16) + ',' + parseInt(m.slice(2, 4), 16) + ',' + parseInt(m.slice(4, 6), 16) + ',' + a + ')'; };
             const stat = (color, n, label) => '<div class="flex items-center justify-between text-sm rounded-xl px-3 py-2" style="background:' + tint(color, 0.1) + ';border:1px solid ' + tint(color, 0.22) + '"><span class="inline-flex items-center gap-2 font-medium" style="color:' + color + '"><span class="w-2.5 h-2.5 rounded-full" style="background:' + color + '"></span>' + label + '</span><span class="font-extrabold" style="color:' + color + '">' + n + '</span></div>';
-            const backBtn = label => '<button id="verifyBack" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900"><span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-lg">←</span>' + label + '</button>';
+            const backBtn = (label, sub) => '<button id="verifyBack" class="group inline-flex items-center gap-3 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 px-4 py-2.5 transition-all">' +
+                '<span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 text-white text-lg shadow group-hover:-translate-x-0.5 transition-transform">←</span>' +
+                '<span class="text-left"><span class="block text-sm font-bold text-slate-800">' + label + '</span>' + (sub ? '<span class="block text-[11px] text-slate-400">' + sub + '</span>' : '') + '</span></button>';
             cards.className = 'space-y-6';
             if (verifyCat && verifyUnit) {
                 // ===== ระดับ 3: รายผู้ป่วยของหน่วย + สถานะ =====
                 const gr = groupByUnit(catList)[verifyUnit] || [];
-                cards.innerHTML = '<div>' + backBtn('กลับ: ' + catMeta.title) + '</div>' +
+                cards.innerHTML = '<div>' + backBtn('← กลับหน้าหน่วย', catMeta.title) + '</div>' +
                     '<div class="flex items-center justify-between gap-3 rounded-2xl px-5 py-3 text-white shadow-md bg-gradient-to-r ' + catMeta.grad + '">' +
                     '<div class="flex items-center gap-3"><span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 font-bold">' + esc(verifyUnit).slice(0, 3) + '</span><div><div class="font-bold leading-tight">' + esc(verifyUnit) + '</div><div class="text-[11px] text-white/70">' + gr.length + ' ราย · ' + catMeta.title + '</div></div></div></div>' +
                     '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">' + (gr.length ? gr.map(renderCard).join('') : '<p class="text-slate-400 text-center py-8 col-span-full">— ไม่มีรายการ —</p>') + '</div>';
-                const bk = document.getElementById('verifyBack'); if (bk) bk.addEventListener('click', () => { verifyUnit = null; renderVerify(); });
+                const bk = document.getElementById('verifyBack'); if (bk) bk.addEventListener('click', () => { verifyUnit = null; renderVerify(); });   // → กลับระดับ 2 (รายหน่วย)
             } else if (verifyCat) {
                 // ===== ระดับ 2: การ์ดหน่วยในสถานะที่เลือก =====
                 const grp = groupByUnit(catList);
@@ -10023,9 +10025,10 @@
                         '<div class="mt-4 space-y-2">' + stats + '</div>' +
                         '<div class="mt-4 pt-3 border-t border-slate-100 text-xs font-semibold" style="color:' + catMeta.color + '">ดูรายผู้ป่วย →</div></button>';
                 };
-                cards.innerHTML = '<div>' + backBtn('กลับหน้าสถานะ') + '</div>' +
+                cards.innerHTML = '<div>' + backBtn('← กลับหน้าสถานะ', 'เลือกสถานะอื่น') + '</div>' +
                     '<div class="flex items-center gap-2" style="color:' + catMeta.color + '"><span class="text-xl">' + catMeta.icon + '</span><span class="font-bold text-lg">' + catMeta.title + '</span><span class="text-xs font-medium text-slate-400">' + units.length + ' หน่วย · ' + catList.length + ' ราย</span></div>' +
                     (units.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">' + units.map(unitCard).join('') + '</div>' : '<p class="text-slate-400 text-center py-8">— ไม่มีรายการในสถานะนี้ —</p>');
+                const bk2 = document.getElementById('verifyBack'); if (bk2) bk2.addEventListener('click', () => { verifyCat = null; verifyUnit = null; renderVerify(); });   // → กลับระดับ 1 (การ์ดสถานะ)
                 cards.querySelectorAll('.verify-unit').forEach(b => b.addEventListener('click', () => { verifyUnit = b.dataset.unit; renderVerify(); }));
             } else {
                 // ===== ระดับ 1: การ์ดสถานะพรีเมียม 2 ใบ (ภาพรวม + รายหน่วย) =====
