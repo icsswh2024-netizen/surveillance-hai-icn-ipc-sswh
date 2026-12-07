@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07c</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-07d</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9891,11 +9891,28 @@
                 if (st) { st.textContent = '⚠️ โหลดไม่สำเร็จ — ตรวจสอบว่าแชร์ฟอร์มแบบ "ทุกคนที่มีลิงก์" (' + e.message + ')'; st.className = 'text-rose-600'; }
             }
         }
+        // แปลงประทับเวลา (วว/ดด/ปปปป ...) → Date · ปีงบ/ไตรมาสจากเดือน
+        function vVerifyDate(r) { const m = String(r['ประทับเวลา'] || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+        function vFiscalQ(mo) { return [10, 11, 12].indexOf(mo) >= 0 ? 1 : [1, 2, 3].indexOf(mo) >= 0 ? 2 : [4, 5, 6].indexOf(mo) >= 0 ? 3 : 4; }
+        // กรองตามตัวกรองหลัก: หน่วย (คอลัมน์ 'หน่วย') + ปีงบ/เดือน/ไตรมาส (จากประทับเวลา) · pct ไม่มีในฟอร์ม → ข้าม
+        function vPassGlobalFilter(r) {
+            const u = String(r['หน่วย'] || '').toUpperCase().trim();
+            if (FILTER_SEL.unit.size && !FILTER_SEL.unit.has(u)) return false;
+            if (FILTER_SEL.year.size || FILTER_SEL.month.size || FILTER_SEL.quarter.size) {
+                const d = vVerifyDate(r); if (!d) return false;
+                const fy = currentFiscalYearBE(d), mo = d.getMonth() + 1;
+                if (FILTER_SEL.year.size && !FILTER_SEL.year.has(String(fy))) return false;
+                if (FILTER_SEL.month.size && !FILTER_SEL.month.has(String(mo))) return false;
+                if (FILTER_SEL.quarter.size && !FILTER_SEL.quarter.has(String(vFiscalQ(mo)))) return false;
+            }
+            return true;
+        }
         function renderVerify() {
             const esc = s => (s == null ? '' : s.toString()).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
             // การ์ดหัว (คำอธิบาย + เปิดฟอร์มยืนยัน + รีเฟรช) = เฉพาะแอดมิน IC (ซ่อนทั้งใบจาก icwn/ผู้ใช้ทั่วไป)
             const headCard = document.getElementById('verifyHeadCard'); if (headCard) headCard.style.display = recIsAdmin() ? '' : 'none';
-            const rows = VERIFY_ROWS.filter(r => (r['หอผู้ป่วย'] || r['HN'] || r['ชื่อ-สกุลผู้ป่วย'] || '').toString().trim() !== '');
+            const rows = VERIFY_ROWS.filter(r => (r['หอผู้ป่วย'] || r['HN'] || r['ชื่อ-สกุลผู้ป่วย'] || '').toString().trim() !== '')
+                .filter(vPassGlobalFilter);
             // สรุปสถานะ
             const cnt = { pending: 0, hai: 0, nohai: 0, poa: 0, other: 0 };
             rows.forEach(r => cnt[verifyStatus(r).key]++);
@@ -10121,6 +10138,7 @@
             if (!document.getElementById('viewPatient').hidden) updatePatientView();
             if (!document.getElementById('viewCompare').hidden) updateCompareView();
             if (!document.getElementById('viewSurv').hidden) updateSurvView();
+            if (!document.getElementById('viewVerify').hidden && VERIFY_LOADED) renderVerify(); // ตรวจสอบสงสัยติดเชื้อ ตามตัวกรอง
             if (!document.getElementById('viewPostDC').hidden) loadPostDC(); // ให้ Post-discharge ตามปีบน
             if (!document.getElementById('viewControl').hidden) updateControlView();
             if (!document.getElementById('viewRisk').hidden) refreshRisk(); // Risk Analysis ตามปี/ไตรมาสบน
