@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09a</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09b</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9984,7 +9984,7 @@
                     // กล่องสำคัญ (พรีเมียม): ตำแหน่งสงสัย + สถานะ + วินิจฉัยแรกรับ
                     '<div class="rounded-2xl bg-white/95 ring-1 ring-slate-200 shadow-sm p-3">' +
                     '<div class="flex items-start justify-between gap-2">' +
-                    '<div><div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">ตำแหน่งที่สงสัยติดเชื้อ</div><h4 class="text-lg font-bold text-slate-800 leading-tight">' + site + '</h4><p class="text-[11px] text-slate-500 mt-0.5">ผู้ป่วย ' + esc((r['ชื่อ-สกุลผู้ป่วย'] || '-').toString().trim()) + ' · HN ' + esc((r['HN'] || '-').toString().trim()) + '</p></div>' +
+                    '<div><div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">ตำแหน่งที่สงสัยติดเชื้อ</div><h4 class="text-lg font-bold text-slate-800 leading-tight">' + site + '</h4><p class="text-[11px] text-slate-500 mt-0.5">ผู้ป่วย ' + (recIsAdmin() ? esc((r['ชื่อ-สกุลผู้ป่วย'] || '-').toString().trim()) : nm(r['ชื่อ-สกุลผู้ป่วย'])) + ' · HN ' + (recIsAdmin() ? esc((r['HN'] || '-').toString().trim()) : maskId(r['HN'])) + '</p></div>' +
                     '<span class="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full ' + s.badge + '"><span class="w-1.5 h-1.5 rounded-full" style="background:' + s.dot + '"></span>' + esc(s.label) + '</span>' +
                     '</div>' +
                     (dx1 ? '<div class="mt-2 rounded-xl bg-slate-50 ring-1 ring-slate-100 px-2.5 py-1.5"><span class="text-[11px] text-slate-400">วินิจฉัยแรกรับ</span><div class="text-sm font-semibold text-slate-700">' + dx1 + '</div></div>' : '') +
