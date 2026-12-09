@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09f</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09g</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -2269,6 +2269,7 @@
                         <div><label class="block text-sm font-medium text-slate-600 mb-1">ไตรมาส</label><select id="sp_quarter" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"></select></div>
                         <div><label class="block text-sm font-medium text-slate-600 mb-1">เดือน *</label><select id="sp_month" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"></select></div>
                         <div><label class="block text-sm font-medium text-slate-600 mb-1">SITE (ตำแหน่งติดเชื้อ) *</label><select id="sp_site" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"></select></div>
+                        <div><label class="block text-sm font-medium text-slate-600 mb-1">สถานะ HAI *</label><select id="sp_hai" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"><option value="ci">ci</option><option value="hai">hai</option><option value="no hai">no hai</option></select></div>
                     </div>
                     <!-- CAPD: ยอดนับ -->
                     <div id="sp_capd" class="hidden rounded-xl bg-amber-50/60 border border-amber-100 p-3">
@@ -9704,7 +9705,7 @@
             if (!site) { st.textContent = '⚠️ เลือก SITE'; st.className = 'text-xs text-rose-600'; return; }
             const mi = +month;
             const quarter = v('sp_quarter') || String([10, 11, 12].indexOf(mi) >= 0 ? 1 : [1, 2, 3].indexOf(mi) >= 0 ? 2 : [4, 5, 6].indexOf(mi) >= 0 ? 3 : 4);
-            const base = { Unit: unit, Year: year, Quater: quarter, Month: month, HAI: 'ci', SITE: site };
+            const base = { Unit: unit, Year: year, Quater: quarter, Month: month, HAI: (v('sp_hai') || 'ci'), SITE: site };
             let records = [];
             if (unit === 'capd') {
                 const n = Math.max(1, parseInt(v('sp_count') || '1', 10));
