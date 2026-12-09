@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09d</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09e</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9961,8 +9961,6 @@
                     field('หน่วย', r['หน่วย']),
                     field('POA', r['POA']),
                     field('ผลการวินิจฉัย 2', r['ผลการวินิจฉัย 2']),
-                    recIsAdmin() ? field('Check', r['Check']) : '',
-                    recIsAdmin() ? field('ใบ IC', r['ใบ IC']) : '',
                     field('จำหน่ายโดย', r['จำหน่ายโดย']),
                     field('ผู้รายงาน', r['ลงชื่อผู้รายงาน'])
                 ].join('');
