@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09e</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09f</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -2255,6 +2255,56 @@
 
         <!-- ===================== VIEW: แบบบันทึกผู้ป่วย HAI ===================== -->
         <div id="viewRecord" class="space-y-6" hidden>
+            <!-- ===== การ์ดหน่วยงานพิเศษ (HDU / CAPD) — HAI=ci ===== -->
+            <div class="bg-white rounded-2xl shadow-sm border border-rose-100 overflow-hidden">
+                <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-rose-50/60 to-white">
+                    <h3 class="text-lg font-semibold text-slate-800">🩸 แบบบันทึกผู้ป่วย HAI (หน่วยงานพิเศษ)</h3>
+                    <p class="text-xs text-slate-400 mt-1">เคส HAI=<b>ci</b> · <b>HDU (ไตเทียม)</b> กรอกข้อมูลผู้ป่วยเต็ม (SITE: clabsi/bsi) · <b>CAPD</b> เป็นยอดนับ (SITE: Infect CAPD/Exsit site) → เขียนลงทะเบียน-1</p>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <div><label class="block text-sm font-medium text-slate-600 mb-1">หน่วยงาน *</label>
+                            <select id="sp_unit" onchange="spUnitChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"><option value="">— เลือก —</option><option value="hdu">HDU — ไตเทียม</option><option value="capd">CAPD — ล้างไตช่องท้อง</option></select></div>
+                        <div><label class="block text-sm font-medium text-slate-600 mb-1">ปีงบ (พ.ศ.) *</label><select id="sp_year" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"></select></div>
+                        <div><label class="block text-sm font-medium text-slate-600 mb-1">ไตรมาส</label><select id="sp_quarter" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"></select></div>
+                        <div><label class="block text-sm font-medium text-slate-600 mb-1">เดือน *</label><select id="sp_month" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"></select></div>
+                        <div><label class="block text-sm font-medium text-slate-600 mb-1">SITE (ตำแหน่งติดเชื้อ) *</label><select id="sp_site" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-400/40"></select></div>
+                    </div>
+                    <!-- CAPD: ยอดนับ -->
+                    <div id="sp_capd" class="hidden rounded-xl bg-amber-50/60 border border-amber-100 p-3">
+                        <label class="block text-sm font-medium text-slate-600 mb-1">จำนวนเคส (สร้างแถวนับ)</label>
+                        <input id="sp_count" type="number" min="1" value="1" class="w-40 border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400/40">
+                        <p class="text-[11px] text-slate-400 mt-1">CAPD เป็นยอดนับ ไม่มีข้อมูลผู้ป่วยรายคน — ระบุจำนวนเคสของเดือน/SITE นี้</p>
+                    </div>
+                    <!-- HDU: ข้อมูลผู้ป่วยเต็ม -->
+                    <div id="sp_patient" class="hidden space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">HN</label><input id="sp_hn" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">AN</label><input id="sp_an" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">คำนำหน้า</label><input id="sp_title" placeholder="นาย/นาง/นางสาว" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">เพศ</label><select id="sp_sex" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white"><option value=""></option><option>male</option><option>female</option></select></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">ชื่อ</label><input id="sp_name" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">สกุล</label><input id="sp_surname" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">อายุ</label><input id="sp_age" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">โรคประจำตัว (UD)</label><input id="sp_ud" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">Pre-dx (วินิจฉัยแรกรับ)</label><input id="sp_predx" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">Post-dx (วินิจฉัย)</label><input id="sp_postdx" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">CC (อาการสำคัญ)</label><input id="sp_cc" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">Admit</label><input id="sp_admit" placeholder="วว/ดด/ปปปป" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">Discharge</label><input id="sp_discharge" placeholder="วว/ดด/ปปปป" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">AMR</label><select id="sp_amr" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm bg-white"><option value=""></option><option>no mdr</option><option>mdr</option></select></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">MDR (ชนิดดื้อยา)</label><input id="sp_mdr" placeholder="crab/cre/esbl..." class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">Date of event (วันพบเหตุ)</label><input id="sp_doe" placeholder="วว/ดด/ปปปป" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">Date Sign (วันเซ็น)</label><input id="sp_dsign" placeholder="วว/ดด/ปปปป" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                            <div><label class="block text-xs font-medium text-slate-500 mb-1">วันที่สิ้นสุดอาการ</label><input id="sp_dend" placeholder="วว/ดด/ปปปป" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 pt-1">
+                        <button id="sp_save" onclick="spRecSave()" class="text-sm bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white py-2.5 px-6 rounded-xl font-bold shadow-lg shadow-rose-500/30">💾 บันทึกเคสหน่วยงานพิเศษ</button>
+                        <span id="sp_status" class="text-xs text-slate-400"></span>
+                    </div>
+                </div>
+            </div>
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                 <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
                     <div>
@@ -9309,6 +9359,7 @@
             }
             recUpdateListInfo();
             recRestoreDraft(); // กู้แบบร่างที่ค้างไว้ (หลังสร้างฟอร์มใหม่ทุกครั้ง)
+            if (typeof spRecInit === 'function') spRecInit();   // การ์ดหน่วยงานพิเศษ
         }
         // สรุปการจับคู่ดรอปดาวน์กับ List (ให้เห็นว่าช่องไหนยังไม่พบคอลัมน์)
         function recUpdateListInfo() {
@@ -9619,6 +9670,62 @@
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
             recPushRecent(rec, { saved: false });
             const st = document.getElementById('rec_status'); st.textContent = '✅ ดาวน์โหลด CSV แล้ว'; st.className = 'text-xs text-emerald-600';
+        }
+
+        /* ===== การ์ดหน่วยงานพิเศษ (HDU/CAPD) — HAI=ci → ทะเบียน-1 ===== */
+        function spRecInit() {
+            const y = document.getElementById('sp_year');
+            if (y && !y.options.length) {
+                const cur = (typeof FY_CURRENT === 'number') ? FY_CURRENT : (typeof currentFiscalYearBE === 'function' ? currentFiscalYearBE() : (new Date().getFullYear() + 543));
+                y.innerHTML = [cur + 1, cur, cur - 1, cur - 2].map(v => '<option value="' + v + '">' + v + '</option>').join('');
+                y.value = cur;
+            }
+            const m = document.getElementById('sp_month');
+            if (m && !m.options.length) m.innerHTML = '<option value="">— เลือกเดือน —</option>' + FISCAL_MONTHS.map(mo => '<option value="' + mo + '">' + mo + ' — ' + MONTH_LABELS[mo] + '</option>').join('');
+            const q = document.getElementById('sp_quarter');
+            if (q && !q.options.length) q.innerHTML = '<option value="">— อัตโนมัติจากเดือน —</option>' + [1, 2, 3, 4].map(v => '<option value="' + v + '">' + v + '</option>').join('');
+            spUnitChange();
+        }
+        function spUnitChange() {
+            const u = (document.getElementById('sp_unit') || {}).value || '';
+            const site = document.getElementById('sp_site');
+            const opts = u === 'hdu' ? ['clabsi', 'bsi'] : u === 'capd' ? ['Infect CAPD', 'Exsit site'] : [];
+            if (site) site.innerHTML = '<option value="">— เลือก SITE —</option>' + opts.map(o => '<option value="' + o + '">' + o + '</option>').join('');
+            const pat = document.getElementById('sp_patient'), capd = document.getElementById('sp_capd');
+            if (pat) pat.classList.toggle('hidden', u !== 'hdu');
+            if (capd) capd.classList.toggle('hidden', u !== 'capd');
+        }
+        async function spRecSave() {
+            const st = document.getElementById('sp_status');
+            const v = id => { const e = document.getElementById(id); return e ? (e.value || '').trim() : ''; };
+            const unit = v('sp_unit'), year = v('sp_year'), month = v('sp_month'), site = v('sp_site');
+            if (!unit) { st.textContent = '⚠️ เลือกหน่วยงาน'; st.className = 'text-xs text-rose-600'; return; }
+            if (!year || !month) { st.textContent = '⚠️ เลือกปีงบ/เดือน'; st.className = 'text-xs text-rose-600'; return; }
+            if (!site) { st.textContent = '⚠️ เลือก SITE'; st.className = 'text-xs text-rose-600'; return; }
+            const mi = +month;
+            const quarter = v('sp_quarter') || String([10, 11, 12].indexOf(mi) >= 0 ? 1 : [1, 2, 3].indexOf(mi) >= 0 ? 2 : [4, 5, 6].indexOf(mi) >= 0 ? 3 : 4);
+            const base = { Unit: unit, Year: year, Quater: quarter, Month: month, HAI: 'ci', SITE: site };
+            let records = [];
+            if (unit === 'capd') {
+                const n = Math.max(1, parseInt(v('sp_count') || '1', 10));
+                for (let i = 0; i < n; i++) records.push(Object.assign({}, base));
+            } else {
+                records.push(Object.assign({}, base, {
+                    HN: v('sp_hn'), AN: v('sp_an'), 'เพศ': v('sp_sex'), 'เพศ2': v('sp_title'), 'ชื่อ': v('sp_name'), 'สกุล': v('sp_surname'), 'อายุ': v('sp_age'),
+                    UD: v('sp_ud'), 'Pre-dx': v('sp_predx'), 'Post-dx': v('sp_postdx'), Admit: v('sp_admit'), Discharge: v('sp_discharge'), CC: v('sp_cc'),
+                    AMR: v('sp_amr'), MDR: v('sp_mdr'), 'Date of event': v('sp_doe'), 'Date Sign': v('sp_dsign'), 'วันที่สิ้นสุดอาการ': v('sp_dend')
+                }));
+            }
+            const url = (typeof recSaveUrl === 'function') ? recSaveUrl() : '';
+            if (!url) { st.textContent = '⚠️ ยังไม่ได้ตั้งค่า URL (ไปตั้งที่ส่วนล่างของหน้านี้)'; st.className = 'text-xs text-rose-600'; return; }
+            st.textContent = 'กำลังบันทึก...'; st.className = 'text-xs text-slate-500';
+            try {
+                await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'addCase', records: records }) });
+                st.textContent = '✅ บันทึกแล้ว ' + records.length + ' แถว'; st.className = 'text-xs text-emerald-600';
+                if (typeof uiAlert === 'function') uiAlert('บันทึกเคสหน่วยงานพิเศษเรียบร้อย ✅\n' + unit.toUpperCase() + ' · ' + site + ' · ' + records.length + ' แถว', { icon: '✅', okText: 'ตกลง' });
+                // ล้างเฉพาะช่องผู้ป่วย (คงหน่วย/ปี/เดือน/SITE ไว้กรอกต่อ)
+                ['sp_hn', 'sp_an', 'sp_title', 'sp_name', 'sp_surname', 'sp_age', 'sp_ud', 'sp_predx', 'sp_postdx', 'sp_cc', 'sp_admit', 'sp_discharge', 'sp_mdr', 'sp_doe', 'sp_dsign', 'sp_dend'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+            } catch (e) { st.textContent = '⚠️ บันทึกไม่สำเร็จ: ' + e.message; st.className = 'text-xs text-rose-600'; }
         }
 
         /* ===== บันทึกรายการหัตถการ — บันทึกแยกลงแท็บหน่วยเดิม (addMonthly) ===== */
