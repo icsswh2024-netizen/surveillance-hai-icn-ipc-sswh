@@ -51,10 +51,22 @@ function icnVerify_(p) {
       for (var i = 0; i < hns.length; i++) { if (icnHn_(hns[i][0]) === hn) { rowNum = i + 2; ok = true; break; } }
     }
     if (!ok) return recJson_({ ok: false, note: 'ไม่พบรายการผู้ป่วยในฟอร์ม (HN/แถวไม่ตรง)' });
-    sh.getRange(rowNum, cRes + 1).setValue(String(p.result || ''));
-    sh.getRange(rowNum, cBy + 1).setValue(String(p.by || ''));
-    sh.getRange(rowNum, cAt + 1).setValue(new Date());
-    return recJson_({ ok: true, row: rowNum, result: p.result });
+    // บันทึกผลยืนยัน (ถ้าส่งมา)
+    if (p.result != null && String(p.result) !== '') {
+      sh.getRange(rowNum, cRes + 1).setValue(String(p.result));
+      sh.getRange(rowNum, cBy + 1).setValue(String(p.by || ''));
+      sh.getRange(rowNum, cAt + 1).setValue(new Date());
+    }
+    // บันทึกคำแนะนำจากแอดมิน + ผู้ให้คำแนะนำ (ถ้าส่งมา · สร้างคอลัมน์ต่อท้ายถ้ายังไม่มี)
+    if (p.recommend != null) {
+      var cRec = head.indexOf('คำแนะนำ'); if (cRec < 0) { cRec = lastCol; sh.getRange(1, cRec + 1).setValue('คำแนะนำ'); lastCol++; head.push('คำแนะนำ'); }
+      var cRecBy = head.indexOf('ผู้ให้คำแนะนำ'); if (cRecBy < 0) { cRecBy = lastCol; sh.getRange(1, cRecBy + 1).setValue('ผู้ให้คำแนะนำ'); lastCol++; head.push('ผู้ให้คำแนะนำ'); }
+      var cRecAt = head.indexOf('เวลาคำแนะนำ'); if (cRecAt < 0) { cRecAt = lastCol; sh.getRange(1, cRecAt + 1).setValue('เวลาคำแนะนำ'); lastCol++; head.push('เวลาคำแนะนำ'); }
+      sh.getRange(rowNum, cRec + 1).setValue(String(p.recommend || ''));
+      sh.getRange(rowNum, cRecBy + 1).setValue(String(p.by || ''));
+      sh.getRange(rowNum, cRecAt + 1).setValue(new Date());
+    }
+    return recJson_({ ok: true, row: rowNum, result: p.result, recommend: p.recommend != null });
   } catch (err) { return recJson_({ ok: false, error: String(err) }); }
 }
 const REC_LIST_SHEET = 'List-ทะเบียน-1';
