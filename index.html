@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09c</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09d</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9961,8 +9961,8 @@
                     field('หน่วย', r['หน่วย']),
                     field('POA', r['POA']),
                     field('ผลการวินิจฉัย 2', r['ผลการวินิจฉัย 2']),
-                    field('Check', r['Check']),
-                    field('ใบ IC', r['ใบ IC']),
+                    recIsAdmin() ? field('Check', r['Check']) : '',
+                    recIsAdmin() ? field('ใบ IC', r['ใบ IC']) : '',
                     field('จำหน่ายโดย', r['จำหน่ายโดย']),
                     field('ผู้รายงาน', r['ลงชื่อผู้รายงาน'])
                 ].join('');
@@ -9971,12 +9971,15 @@
                 // คำแนะนำจากแอดมิน (ทุกคนเห็น) + ช่องพิมพ์ (เฉพาะแอดมิน)
                 const recText = esc((r['คำแนะนำ'] || '').toString().trim());
                 const recBy = esc((r['ผู้ให้คำแนะนำ'] || '').toString().trim());
-                const recShow = recText ? '<div class="rounded-xl bg-indigo-50 ring-1 ring-indigo-100 px-3 py-2"><div class="text-[11px] font-semibold text-indigo-500">💬 คำแนะนำจากแอดมิน IC</div><div class="text-sm text-slate-700 mt-0.5 whitespace-pre-line">' + recText + '</div>' + (recBy ? '<div class="text-[10px] text-slate-400 mt-1 text-right">— ' + recBy + '</div>' : '') + '</div>' : '';
+                const recShow = recText ? '<div class="rounded-xl bg-indigo-50 ring-1 ring-indigo-100 px-3 py-2"><div class="text-[11px] font-semibold text-indigo-500">💬 คำแนะนำจากแอดมิน IC</div><div class="text-sm text-slate-700 mt-0.5 whitespace-pre-line">' + recText + '</div>' + (recBy ? '<div class="text-[10px] text-slate-400 mt-1 text-right">— ลงชื่อ ICN: ' + recBy + '</div>' : '') + '</div>' : '';
+                const loginName = (() => { try { const s = window.AUTH_SESSION; return (s && (s.name || s.username)) || ''; } catch (e) { return ''; } })();
                 const recInput = recIsAdmin() ? '<div class="rounded-xl bg-white/80 ring-1 ring-indigo-200/70 px-3 py-2 space-y-2">' +
                     '<label class="text-[11px] font-semibold text-indigo-500">✍️ พิมพ์คำแนะนำ / ตอบกลับหน่วยงาน</label>' +
                     '<textarea class="verify-rec-input w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" rows="2" data-row="' + r._row + '" placeholder="คำแนะนำถึงหน่วยงาน...">' + recText + '</textarea>' +
-                    '<button class="verify-rec-save text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700" data-row="' + r._row + '">💾 บันทึกคำแนะนำ</button>' +
-                    '</div>' : '';
+                    '<div class="flex items-center gap-2">' +
+                    '<input class="verify-rec-sign flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" data-row="' + r._row + '" placeholder="ลงชื่อ ICN..." value="' + (recBy || esc(loginName)) + '">' +
+                    '<button class="verify-rec-save shrink-0 text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700" data-row="' + r._row + '">💾 บันทึก</button>' +
+                    '</div></div>' : '';
                 // พื้นหลังการ์ด = สีอ่อนตามสถานะ · ข้อความสำคัญ (ตำแหน่งสงสัย/วินิจฉัยแรกรับ) = กรอบพรีเมียม
                 return '<div class="relative rounded-2xl border ' + s.bd + ' ' + s.bg + ' shadow-[0_12px_32px_-20px_rgba(2,6,23,.4)] overflow-hidden">' +
                     '<div class="h-1.5" style="background:' + s.dot + '"></div>' +
@@ -10084,7 +10087,8 @@
             // ปุ่มบันทึกคำแนะนำ (แอดมิน)
             cards.querySelectorAll('.verify-rec-save').forEach(b => b.addEventListener('click', () => {
                 const ta = cards.querySelector('.verify-rec-input[data-row="' + b.dataset.row + '"]');
-                verifyRecommend(+b.dataset.row, ta ? ta.value : '', b);
+                const sg = cards.querySelector('.verify-rec-sign[data-row="' + b.dataset.row + '"]');
+                verifyRecommend(+b.dataset.row, ta ? ta.value : '', b, sg ? sg.value.trim() : '');
             }));
             // คลิกรูป → เปิดดูในหน้าต่าง (ไม่ออกไป Drive)
             cards.querySelectorAll('.verify-img').forEach(b => b.addEventListener('click', () => { try { verifyImgOpen(JSON.parse(b.dataset.gallery), +b.dataset.idx); } catch (e) { } }));
@@ -10128,11 +10132,11 @@
             }
         }
         // แอดมินพิมพ์คำแนะนำ → เขียนกลับชีต ICWN (คอลัมน์ คำแนะนำ/ผู้ให้คำแนะนำ) + ลงชื่อผู้ตอบ
-        async function verifyRecommend(sheetRow, text, btn) {
+        async function verifyRecommend(sheetRow, text, btn, signer) {
             const url = (typeof recSaveUrl === 'function') ? recSaveUrl() : '';
             if (!url) { alert('ยังไม่ได้ตั้งค่า URL Apps Script'); return; }
             const row = VERIFY_ROWS.find(r => r._row === sheetRow); if (!row) return;
-            const by = (() => { try { const s = window.AUTH_SESSION; return (s && (s.name || s.username)) || ''; } catch (e) { return ''; } })();
+            const by = (signer || '').trim() || (() => { try { const s = window.AUTH_SESSION; return (s && (s.name || s.username)) || ''; } catch (e) { return ''; } })();
             const prevRec = row['คำแนะนำ'], prevBy = row['ผู้ให้คำแนะนำ'];
             if (btn) { btn.disabled = true; btn.textContent = 'กำลังบันทึก...'; }
             row['คำแนะนำ'] = text; row['ผู้ให้คำแนะนำ'] = by;   // optimistic
