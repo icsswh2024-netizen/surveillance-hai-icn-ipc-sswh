@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09b</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09c</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9993,7 +9993,7 @@
                     (details ? '<dl class="grid grid-cols-2 gap-2">' + details + '</dl>' : '') +
                     (note ? '<div class="rounded-xl bg-white/80 ring-1 ring-slate-200/70 px-3 py-2 text-xs text-slate-600 leading-relaxed"><span class="text-slate-400">ข้อมูลเพิ่มเติม:</span> ' + note + '</div>' : '') +
                     recShow + recInput +
-                    imgThumbs(r) +
+                    (recIsAdmin() ? imgThumbs(r) : '') +
                     // ฟุต: เวลา + ปุ่มยืนยัน ในกรอบขอบมน
                     '<div class="rounded-xl bg-white/80 ring-1 ring-slate-200/70 px-3 py-2"><div class="text-[11px] text-slate-400">' + (ts || '') + '</div>' + pendingBtn + '</div>' +
                     '</div></div>';
