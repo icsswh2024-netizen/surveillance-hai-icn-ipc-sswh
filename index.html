@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-10a</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-10b</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -10012,10 +10012,11 @@
                 poa: { label: 'ติดเชื้อจากที่อื่น (POA)', color: '#0ea5e9', grad: 'from-sky-500 to-blue-600', icon: '📥' },
                 other: { label: 'อื่นๆ', color: '#64748b', grad: 'from-slate-500 to-slate-700', icon: '•' }
             };
-            let catList = verifyCat === 'done' ? doneList : pendingList;
+            let catList = verifyCat === 'all' ? list : verifyCat === 'done' ? doneList : pendingList;
             if (verifyCat === 'done' && verifyResult) catList = catList.filter(r => verifyStatus(r).key === verifyResult);
             let catMeta;
-            if (verifyCat === 'done' && verifyResult) { const rm = RESULT_META[verifyResult] || RESULT_META.other; catMeta = { title: 'ยืนยันแล้ว · ' + rm.label, color: rm.color, grad: rm.grad, icon: '✅' }; }
+            if (verifyCat === 'all') catMeta = { title: 'ทุกสถานะ (รายหน่วย)', color: '#334155', grad: 'from-slate-700 to-slate-900', icon: '📋' };
+            else if (verifyCat === 'done' && verifyResult) { const rm = RESULT_META[verifyResult] || RESULT_META.other; catMeta = { title: 'ยืนยันแล้ว · ' + rm.label, color: rm.color, grad: rm.grad, icon: '✅' }; }
             else if (verifyCat === 'done') catMeta = { title: 'สถานะยืนยันเรียบร้อยแล้ว', color: '#10b981', grad: 'from-emerald-600 to-teal-600', icon: '✅' };
             else catMeta = { title: 'สถานะรายงานใหม่รอยืนยัน', color: '#f59e0b', grad: 'from-amber-500 to-orange-500', icon: '🔔' };
             const tint = (hex, a) => { const m = hex.replace('#', ''); return 'rgba(' + parseInt(m.slice(0, 2), 16) + ',' + parseInt(m.slice(2, 4), 16) + ',' + parseInt(m.slice(4, 6), 16) + ',' + a + ')'; };
@@ -10027,11 +10028,11 @@
             if (verifyCat && verifyUnit) {
                 // ===== ระดับ 3: รายผู้ป่วยของหน่วย + สถานะ =====
                 const gr = groupByUnit(catList)[verifyUnit] || [];
-                cards.innerHTML = '<div>' + backBtn('← กลับหน้าหน่วย', catMeta.title) + '</div>' +
+                cards.innerHTML = '<div>' + backBtn(verifyCat === 'all' ? '← กลับหน้าแรก' : '← กลับหน้าหน่วย', catMeta.title) + '</div>' +
                     '<div class="flex items-center justify-between gap-3 rounded-2xl px-5 py-3 text-white shadow-md bg-gradient-to-r ' + catMeta.grad + '">' +
                     '<div class="flex items-center gap-3"><span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/15 font-bold">' + esc(verifyUnit).slice(0, 3) + '</span><div><div class="font-bold leading-tight">' + esc(verifyUnit) + '</div><div class="text-[11px] text-white/70">' + gr.length + ' ราย · ' + catMeta.title + '</div></div></div></div>' +
                     '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">' + (gr.length ? gr.map(renderCard).join('') : '<p class="text-slate-400 text-center py-8 col-span-full">— ไม่มีรายการ —</p>') + '</div>';
-                const bk = document.getElementById('verifyBack'); if (bk) bk.addEventListener('click', () => { verifyUnit = null; renderVerify(); });   // → กลับระดับ 2 (รายหน่วย)
+                const bk = document.getElementById('verifyBack'); if (bk) bk.addEventListener('click', () => { if (verifyCat === 'all') { verifyCat = null; } verifyUnit = null; renderVerify(); });   // all→กลับหน้าแรก · อื่นๆ→กลับรายหน่วย
             } else if (verifyCat === 'pending' || (verifyCat === 'done' && verifyResult)) {
                 // ===== ระดับ 2: การ์ดหน่วยในสถานะ/ผลที่เลือก =====
                 const grp = groupByUnit(catList);
@@ -10081,8 +10082,8 @@
                 if (unitRows.length) {
                     const cl = (n, color) => '<td class="py-2.5 px-3 text-right font-semibold" style="color:' + (n ? color : '#cbd5e1') + '">' + n + '</td>';
                     const trs = unitRows.map(w => { const gc = gcountOf(byUnit[w]); const tot = byUnit[w].length; const pct = tot ? Math.round((tot - gc.pending) / tot * 100) : 0;
-                        return '<tr class="hover:bg-slate-50">' +
-                            '<td class="py-2.5 px-3 font-semibold text-slate-700">' + esc(w) + '</td>' +
+                        return '<tr class="verify-unit-all hover:bg-sky-50 cursor-pointer transition-colors" data-unit="' + esc(w).replace(/"/g, '&quot;') + '">' +
+                            '<td class="py-2.5 px-3 font-semibold text-sky-700">' + esc(w) + ' <span class="text-[10px] text-slate-400">›</span></td>' +
                             '<td class="py-2.5 px-3 text-right text-slate-500">' + tot + '</td>' +
                             cl(gc.pending, '#f59e0b') + cl(gc.hai, '#e11d48') + cl(gc.nohai, '#10b981') + cl(gc.poa, '#0ea5e9') +
                             '<td class="py-2.5 px-3 text-right font-bold ' + (pct === 100 ? 'text-emerald-600' : 'text-slate-600') + '">' + pct + '%</td></tr>';
@@ -10105,6 +10106,7 @@
                 cards.innerHTML = html;
                 cards.querySelectorAll('.verify-cat').forEach(b => b.addEventListener('click', () => { verifyCat = b.dataset.cat; verifyResult = null; verifyUnit = null; renderVerify(); }));
                 cards.querySelectorAll('.verify-res').forEach(b => b.addEventListener('click', () => { verifyCat = 'done'; verifyResult = b.dataset.result; verifyUnit = null; renderVerify(); }));
+                cards.querySelectorAll('.verify-unit-all').forEach(b => b.addEventListener('click', () => { verifyCat = 'all'; verifyResult = null; verifyUnit = b.dataset.unit; renderVerify(); }));   // คลิกแถวหน่วย → รายละเอียดทุกสถานะ
             }
             const empty = document.getElementById('verifyEmpty'); if (empty) empty.hidden = list.length > 0;
             fw && fw.querySelectorAll('.verify-chip').forEach(b => b.addEventListener('click', () => { verifyFilter = b.dataset.k; renderVerify(); }));
