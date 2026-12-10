@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-10c</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-10d</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -10101,11 +10101,9 @@
                         '<tfoot><tr class="bg-slate-50 font-bold text-slate-800">' +
                         '<td class="py-2.5 px-3">รวม</td><td class="py-2.5 px-3 text-right">' + tt + '</td>' +
                         cl(T.pending, '#f59e0b') + cl(T.hai, '#e11d48') + cl(T.nohai, '#10b981') + cl(T.poa, '#0ea5e9') +
-                        '<td class="py-2.5 px-3 text-right">' + tpct + '%</td></tr></tfoot></table></div></div>';
+                        '<td class="py-2.5 px-3 text-right">' + tpct + '%</td></tr></tfoot></table></div></div>' +
+                        '<p class="text-xs text-slate-400 mt-2 text-center">👆 คลิกชื่อหน่วยในตารางเพื่อดูรายละเอียดเคส</p>';
                 }
-                // ===== รายละเอียดรายงานทั้งหมด (ล่าสุดก่อน) บนหน้าหลัก =====
-                html += '<div class="mt-6"><h4 class="font-bold text-slate-700 mb-3 flex items-center gap-2"><span class="text-lg">📝</span>รายละเอียดรายงาน <span class="text-xs font-normal text-slate-400">(ล่าสุดก่อน · ' + list.length + ' ราย · ใช้ตัวกรองสถานะด้านบนได้)</span></h4>' +
-                    '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">' + (list.length ? list.map(renderCard).join('') : '<p class="text-slate-400 text-center py-8 col-span-full">— ไม่มีรายการ —</p>') + '</div></div>';
                 cards.innerHTML = html;
                 cards.querySelectorAll('.verify-cat').forEach(b => b.addEventListener('click', () => { verifyCat = b.dataset.cat; verifyResult = null; verifyUnit = null; renderVerify(); }));
                 cards.querySelectorAll('.verify-res').forEach(b => b.addEventListener('click', () => { verifyCat = 'done'; verifyResult = b.dataset.result; verifyUnit = null; renderVerify(); }));
