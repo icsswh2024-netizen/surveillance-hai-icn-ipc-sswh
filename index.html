@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-09j</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-10a</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -10075,6 +10075,33 @@
                     premCard('verify-res', 'data-result="poa"', 'from-sky-400 to-blue-600', '📥', dCountOf('poa'), 'ติดเชื้อจากที่อื่น (POA)', unitsOf('poa') + ' หน่วย · Present on admission') +
                     '</div>';
                 if (dCountOf('other')) html += '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">' + premCard('verify-res', 'data-result="other"', 'from-slate-400 to-slate-600', '•', dCountOf('other'), 'อื่นๆ', unitsOf('other') + ' หน่วย · ผลอื่น') + '</div>';
+                // ===== ตารางสรุป การรายงาน / ผลการยืนยัน รายหน่วย =====
+                const byUnit = groupByUnit(list);
+                const unitRows = Object.keys(byUnit).sort((a, b) => byUnit[b].length - byUnit[a].length || a.localeCompare(b));
+                if (unitRows.length) {
+                    const cl = (n, color) => '<td class="py-2.5 px-3 text-right font-semibold" style="color:' + (n ? color : '#cbd5e1') + '">' + n + '</td>';
+                    const trs = unitRows.map(w => { const gc = gcountOf(byUnit[w]); const tot = byUnit[w].length; const pct = tot ? Math.round((tot - gc.pending) / tot * 100) : 0;
+                        return '<tr class="hover:bg-slate-50">' +
+                            '<td class="py-2.5 px-3 font-semibold text-slate-700">' + esc(w) + '</td>' +
+                            '<td class="py-2.5 px-3 text-right text-slate-500">' + tot + '</td>' +
+                            cl(gc.pending, '#f59e0b') + cl(gc.hai, '#e11d48') + cl(gc.nohai, '#10b981') + cl(gc.poa, '#0ea5e9') +
+                            '<td class="py-2.5 px-3 text-right font-bold ' + (pct === 100 ? 'text-emerald-600' : 'text-slate-600') + '">' + pct + '%</td></tr>';
+                    }).join('');
+                    const T = gcountOf(list), tt = list.length, tpct = tt ? Math.round((tt - T.pending) / tt * 100) : 0;
+                    html += '<div class="mt-6 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">' +
+                        '<div class="px-5 py-3 border-b border-slate-100 flex items-center gap-2"><span class="text-lg">📋</span><h4 class="font-bold text-slate-700">การรายงาน / ผลการยืนยัน รายหน่วย</h4><span class="text-xs text-slate-400">' + unitRows.length + ' หน่วย</span></div>' +
+                        '<div class="overflow-x-auto"><table class="w-full text-sm text-left whitespace-nowrap">' +
+                        '<thead class="bg-slate-50 text-slate-600 font-semibold"><tr>' +
+                        '<th class="py-2.5 px-3">หน่วย</th><th class="py-2.5 px-3 text-right">รายงาน</th>' +
+                        '<th class="py-2.5 px-3 text-right text-amber-600">รอยืนยัน</th><th class="py-2.5 px-3 text-right text-rose-600">HAI</th>' +
+                        '<th class="py-2.5 px-3 text-right text-emerald-600">ไม่ติดเชื้อ</th><th class="py-2.5 px-3 text-right text-sky-600">POA</th>' +
+                        '<th class="py-2.5 px-3 text-right">% ยืนยันแล้ว</th></tr></thead>' +
+                        '<tbody class="divide-y divide-slate-100">' + trs + '</tbody>' +
+                        '<tfoot><tr class="bg-slate-50 font-bold text-slate-800">' +
+                        '<td class="py-2.5 px-3">รวม</td><td class="py-2.5 px-3 text-right">' + tt + '</td>' +
+                        cl(T.pending, '#f59e0b') + cl(T.hai, '#e11d48') + cl(T.nohai, '#10b981') + cl(T.poa, '#0ea5e9') +
+                        '<td class="py-2.5 px-3 text-right">' + tpct + '%</td></tr></tfoot></table></div></div>';
+                }
                 cards.innerHTML = html;
                 cards.querySelectorAll('.verify-cat').forEach(b => b.addEventListener('click', () => { verifyCat = b.dataset.cat; verifyResult = null; verifyUnit = null; renderVerify(); }));
                 cards.querySelectorAll('.verify-res').forEach(b => b.addEventListener('click', () => { verifyCat = 'done'; verifyResult = b.dataset.result; verifyUnit = null; renderVerify(); }));
