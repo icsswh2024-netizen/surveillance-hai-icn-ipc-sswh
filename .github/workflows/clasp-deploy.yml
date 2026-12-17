@@ -1,8 +1,12 @@
 name: Deploy Apps Script (clasp)
 
-# Auto-deploy โปรเจกต์ Web App (Code.gs เสิร์ฟ index.html ผ่าน HtmlService)
-# ทุกครั้งที่ push แก้ Code.gs หรือ index.html ขึ้น main → clasp push + redeploy
+# Auto-deploy โปรเจกต์ Web App "รายงานการติดเชื้อในโรงพยาบาล"
+# (REC_URL /exec = RecordCode.gs doGet/doPost · + SurveillanceMatch.gs + Slides.gs)
+# ทุกครั้งที่ push แก้ .gs ของโปรเจกต์นี้ขึ้น main → clasp push + redeploy
 # เวอร์ชันใหม่ของ deployment เดิม (URL /exec เดิมไม่เปลี่ยน)
+#
+# หมายเหตุ: index.html = แดชบอร์ดบน GitHub Pages (deploy อัตโนมัติผ่าน main อยู่แล้ว)
+#          ไม่ได้อยู่ในโปรเจกต์ Apps Script นี้ จึงไม่ push ด้วย clasp
 #
 # ต้องตั้ง GitHub Secrets 3 ตัว: CLASPRC_JSON, SCRIPT_ID, DEPLOYMENT_ID
 # ดูวิธีเอาค่า + ตั้ง Secret ที่ apps-script/CLASP-DEPLOY.md
@@ -11,8 +15,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'apps-script/Code.gs'
-      - 'index.html'
+      - 'apps-script/RecordCode.gs'
+      - 'apps-script/SurveillanceMatch.gs'
+      - 'apps-script/Slides.gs'
       - 'apps-script/appsscript.json'
       - '.github/workflows/clasp-deploy.yml'
   workflow_dispatch: {}
@@ -47,15 +52,16 @@ jobs:
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           test -s "$HOME/.clasprc.json" || { echo "::error::CLASPRC_JSON secret ว่าง"; exit 1; }
 
-      # ข้อ 4/5/6: stage เฉพาะไฟล์ของโปรเจกต์นี้ (Code.gs + index.html + appsscript.json)
-      # ชื่อไฟล์ตรงกับในโปรเจกต์ Apps Script (Code / index / appsscript)
+      # ข้อ 4/5/6: stage เฉพาะไฟล์ของโปรเจกต์นี้ (ทั้ง 3 .gs + appsscript.json)
+      # ชื่อไฟล์ตรงกับในโปรเจกต์ Apps Script (RecordCode / SurveillanceMatch / Slides / appsscript)
       - name: Stage project files
         run: |
           set -e
           mkdir -p .clasp-build
-          cp apps-script/Code.gs            .clasp-build/Code.gs
-          cp index.html                     .clasp-build/index.html
-          cp apps-script/appsscript.json    .clasp-build/appsscript.json
+          cp apps-script/RecordCode.gs        .clasp-build/RecordCode.gs
+          cp apps-script/SurveillanceMatch.gs .clasp-build/SurveillanceMatch.gs
+          cp apps-script/Slides.gs            .clasp-build/Slides.gs
+          cp apps-script/appsscript.json      .clasp-build/appsscript.json
 
       # กันเผลอ push manifest ตัวอย่าง (ต้องแทนด้วย manifest จริงก่อน)
       - name: Guard against placeholder manifest
@@ -74,8 +80,7 @@ jobs:
           printf '{"scriptId":"%s","rootDir":".clasp-build"}' "$SCRIPT_ID" > .clasp.json
 
       # push ไฟล์ขึ้นโปรเจกต์ (--force เขียนทับ)
-      # ⚠️ โปรเจกต์จะเหลือ "เฉพาะ" ไฟล์ที่ stage (Code.gs/index.html/appsscript.json)
-      #    ถ้าโปรเจกต์มีไฟล์อื่น (เช่น Login.gs) จะถูกลบ — ต้อง cp เพิ่มใน Stage ข้างบน
+      # โปรเจกต์จะเหลือเฉพาะ 3 .gs + appsscript.json (ตรงกับที่มีจริง → ไม่ลบอะไรเพิ่ม)
       - name: clasp push
         run: clasp push --force
 
