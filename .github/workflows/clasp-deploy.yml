@@ -39,9 +39,9 @@ jobs:
         with:
           node-version: '20'
 
-      # ข้อ 1: clasp 3.x — แก้เลขเวอร์ชันให้ตรงกับที่ลงในเครื่อง (เช่น 3.0.6)
+      # ข้อ 1: clasp 3.x (ล่าสุดของสาย 3) — ถ้าต้องการ pin เลขเป๊ะ เปลี่ยน @3 เป็น @3.0.x
       - name: Install clasp 3.x
-        run: npm install -g @google/clasp@__CLASP_VERSION__
+        run: npm install -g @google/clasp@3
 
       # ข้อ 2: เขียน credential ผ่าน env (printf '%s') ไม่ใส่ค่าตรงในคำสั่ง
       # กัน token ที่มี " ทำ JSON พัง · ข้อ 3: มี : ในคำสั่ง → ใช้ block scalar |
