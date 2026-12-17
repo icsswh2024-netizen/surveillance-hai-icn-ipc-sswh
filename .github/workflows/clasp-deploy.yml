@@ -1,0 +1,88 @@
+name: Deploy Apps Script (clasp)
+
+# Auto-deploy โปรเจกต์ Web App (Code.gs เสิร์ฟ index.html ผ่าน HtmlService)
+# ทุกครั้งที่ push แก้ Code.gs หรือ index.html ขึ้น main → clasp push + redeploy
+# เวอร์ชันใหม่ของ deployment เดิม (URL /exec เดิมไม่เปลี่ยน)
+#
+# ต้องตั้ง GitHub Secrets 3 ตัว: CLASPRC_JSON, SCRIPT_ID, DEPLOYMENT_ID
+# ดูวิธีเอาค่า + ตั้ง Secret ที่ apps-script/CLASP-DEPLOY.md
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/Code.gs'
+      - 'index.html'
+      - 'apps-script/appsscript.json'
+      - '.github/workflows/clasp-deploy.yml'
+  workflow_dispatch: {}
+
+# กัน deploy ซ้อนกัน (รันทีละงาน ไม่ยกเลิกงานที่กำลังรัน)
+concurrency:
+  group: clasp-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # ข้อ 1: clasp 3.x — แก้เลขเวอร์ชันให้ตรงกับที่ลงในเครื่อง (เช่น 3.0.6)
+      - name: Install clasp 3.x
+        run: npm install -g @google/clasp@__CLASP_VERSION__
+
+      # ข้อ 2: เขียน credential ผ่าน env (printf '%s') ไม่ใส่ค่าตรงในคำสั่ง
+      # กัน token ที่มี " ทำ JSON พัง · ข้อ 3: มี : ในคำสั่ง → ใช้ block scalar |
+      - name: Write clasp credentials (~/.clasprc.json)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          test -s "$HOME/.clasprc.json" || { echo "::error::CLASPRC_JSON secret ว่าง"; exit 1; }
+
+      # ข้อ 4/5/6: stage เฉพาะไฟล์ของโปรเจกต์นี้ (Code.gs + index.html + appsscript.json)
+      # ชื่อไฟล์ตรงกับในโปรเจกต์ Apps Script (Code / index / appsscript)
+      - name: Stage project files
+        run: |
+          set -e
+          mkdir -p .clasp-build
+          cp apps-script/Code.gs            .clasp-build/Code.gs
+          cp index.html                     .clasp-build/index.html
+          cp apps-script/appsscript.json    .clasp-build/appsscript.json
+
+      # กันเผลอ push manifest ตัวอย่าง (ต้องแทนด้วย manifest จริงก่อน)
+      - name: Guard against placeholder manifest
+        run: |
+          if grep -q '__REPLACE_WITH_REAL_MANIFEST__' .clasp-build/appsscript.json; then
+            echo "::error::apps-script/appsscript.json ยังเป็น template — แทนด้วย manifest จริงจากโปรเจกต์ก่อน"
+            exit 1
+          fi
+
+      # ข้อ 2: เขียน .clasp.json ผ่าน env (scriptId จาก secret) rootDir = .clasp-build
+      - name: Write .clasp.json
+        env:
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          test -n "$SCRIPT_ID" || { echo "::error::SCRIPT_ID secret ว่าง"; exit 1; }
+          printf '{"scriptId":"%s","rootDir":".clasp-build"}' "$SCRIPT_ID" > .clasp.json
+
+      # push ไฟล์ขึ้นโปรเจกต์ (--force เขียนทับ)
+      # ⚠️ โปรเจกต์จะเหลือ "เฉพาะ" ไฟล์ที่ stage (Code.gs/index.html/appsscript.json)
+      #    ถ้าโปรเจกต์มีไฟล์อื่น (เช่น Login.gs) จะถูกลบ — ต้อง cp เพิ่มใน Stage ข้างบน
+      - name: clasp push
+        run: clasp push --force
+
+      # redeploy ทับ deployment เดิม → URL /exec เดิมไม่เปลี่ยน
+      - name: clasp redeploy (keep /exec URL)
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          test -n "$DEPLOYMENT_ID" || { echo "::error::DEPLOYMENT_ID secret ว่าง"; exit 1; }
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "CI ${{ github.sha }}"
