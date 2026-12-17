@@ -1,7 +1,6 @@
 {
-  "__REPLACE_WITH_REAL_MANIFEST__": true,
-  "_note": "แทนไฟล์นี้ทั้งไฟล์ด้วย appsscript.json ตัวจริงจากโปรเจกต์ Code.gs (Apps Script Editor > Project Settings > ติ๊ก 'Show appsscript.json' แล้วก๊อปมาทั้งไฟล์) เพื่อไม่ให้สิทธิ์/scope ของ Web App เพี้ยน. workflow จะไม่ยอม deploy จนกว่าจะเอา marker __REPLACE_WITH_REAL_MANIFEST__ ออก",
   "timeZone": "Asia/Bangkok",
+  "dependencies": {},
   "exceptionLogging": "STACKDRIVER",
   "runtimeVersion": "V8",
   "webapp": {
