@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-10e</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-22a</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9103,8 +9103,11 @@
                 let headerDone = false, hdr = null;
                 for (let i = 0; i < files.length; i++) {
                     const idx = i;
-                    const { data } = await Tesseract.recognize(files[i], 'eng', {
-                        logger: mm => { if (mm.status === 'recognizing text') st.textContent = 'อ่านใบ ' + (idx + 1) + '/' + files.length + '... ' + (mm.progress * 100).toFixed(2) + '%'; }
+                    const { data } = await Tesseract.recognize(files[i], 'tha+eng', {
+                        logger: mm => {
+                            if (mm.status === 'recognizing text') st.textContent = 'อ่านใบ ' + (idx + 1) + '/' + files.length + '... ' + (mm.progress * 100).toFixed(2) + '%';
+                            else if (/загру|download|load/i.test(mm.status || '')) st.textContent = 'ดาวน์โหลดชุดอ่านภาษาไทย (ครั้งแรกครั้งเดียว)... ' + ((mm.progress || 0) * 100).toFixed(0) + '%';
+                        }
                     });
                     const r = parseAstReport(data.text || '');
                     if (!headerDone) {
