@@ -167,16 +167,31 @@ function recEditCase_(body) {
   const hmap = {};
   headers.forEach(function (h, i) { if (h !== '') hmap[recNorm_(h)] = i; });
   const mkeys = Object.keys(match).filter(function (k) { return hmap[recNorm_(k)] !== undefined; });
-  if (!mkeys.length) return recJson_({ ok: false, action: 'editCase', found: false, note: 'ไม่มีคีย์ค้นหา' });
   const data = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
-  let foundRow = -1;
-  for (let r = 0; r < data.length; r++) {
-    let ok = true;
-    for (let i = 0; i < mkeys.length; i++) {
-      const idx = hmap[recNorm_(mkeys[i])];
-      if (String(data[r][idx]).trim() !== String(match[mkeys[i]]).trim()) { ok = false; break; }
+  let foundRow = -1, via = '';
+  // (1) ถ้าส่งเลขแถวจริงมา → ใช้แถวนั้นตรง ๆ แต่ยืนยัน HN+Unit ให้ตรงก่อน กันดัชนีเพี้ยน (เช่นมีแถวว่างคั่น)
+  const wantRow = parseInt(body.row, 10);
+  if (wantRow >= 2 && wantRow <= lastRow) {
+    const cand = data[wantRow - 2];
+    const hnIdx = hmap[recNorm_('HN')], unitIdx = hmap[recNorm_('Unit')];
+    let okRow = true;
+    if (hnIdx !== undefined && match.HN != null && String(match.HN).trim() !== '' &&
+      String(cand[hnIdx]).trim() !== String(match.HN).trim()) okRow = false;
+    if (okRow && unitIdx !== undefined && match.Unit != null && String(match.Unit).trim() !== '' &&
+      String(cand[unitIdx]).trim() !== String(match.Unit).trim()) okRow = false;
+    if (okRow) { foundRow = wantRow; via = 'row'; }
+  }
+  // (2) ไม่มีเลขแถว/ยืนยันไม่ผ่าน → ค้นจากกุญแจระบุตัวเหมือนเดิม (เจอแถวแรกที่ตรง)
+  if (foundRow < 0) {
+    if (!mkeys.length) return recJson_({ ok: false, action: 'editCase', found: false, note: 'ไม่มีคีย์ค้นหา' });
+    for (let r = 0; r < data.length; r++) {
+      let ok = true;
+      for (let i = 0; i < mkeys.length; i++) {
+        const idx = hmap[recNorm_(mkeys[i])];
+        if (String(data[r][idx]).trim() !== String(match[mkeys[i]]).trim()) { ok = false; break; }
+      }
+      if (ok) { foundRow = r + 2; via = 'key'; break; }
     }
-    if (ok) { foundRow = r + 2; break; }
   }
   if (foundRow < 0) return recJson_({ ok: false, action: 'editCase', found: false, note: 'ไม่พบแถวที่ตรงกับรายการเดิม' });
   const cur = sh.getRange(foundRow, 1, 1, lastCol).getValues()[0];
@@ -186,7 +201,7 @@ function recEditCase_(body) {
     if (idx !== undefined) { cur[idx] = rec[k]; matched++; }
   });
   sh.getRange(foundRow, 1, 1, lastCol).setValues([cur]);
-  return recJson_({ ok: true, action: 'editCase', found: true, row: foundRow, matched: matched });
+  return recJson_({ ok: true, action: 'editCase', found: true, row: foundRow, via: via, matched: matched });
 }
 
 // ===== แท็บรวมทุกหน่วย "หัตถการ" (union ของ MMW + HDU) =====

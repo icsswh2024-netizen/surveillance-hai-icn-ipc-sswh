@@ -1288,7 +1288,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-22a</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-22b</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9572,8 +9572,10 @@
                 // ===== โหมดแก้ไข: อัปเดตแถวเดิมแทนการเพิ่มใหม่ =====
                 if (recEditing) {
                     const matchSnap = recEditing.match, entry = recEditing.entry;
+                    // แนบเลขแถวจริงในชีต (ถ้ามี) เพื่อระบุแถวแม่นยำ — กันปัญหาแถวที่กุญแจซ้ำกัน
+                    const sheetRow = (entry && !entry._local && entry.rowNum) ? entry.rowNum : null;
                     st.textContent = 'กำลังอัปเดตรายการเดิม...'; st.className = 'text-xs text-slate-500';
-                    await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'editCase', match: matchSnap, record: rec }) });
+                    await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'editCase', match: matchSnap, row: sheetRow, record: rec }) });
                     // อัปเดตรายการที่แสดงอยู่ให้ตรงกับข้อมูลใหม่ (อิงอ้างวัตถุเดิมใน REC_SERVER_ROWS)
                     if (entry) {
                         const row = Object.assign({}, rec);
