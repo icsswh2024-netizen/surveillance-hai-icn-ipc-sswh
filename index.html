@@ -1123,10 +1123,13 @@
                             <tr>
                                 <th class="py-3 px-4">หอผู้ป่วย</th>
                                 <th class="py-3 px-4 text-right">วันนอน</th>
+                                <th class="py-3 px-4 text-right text-amber-600">ผู้ป่วยคาสายปัสสาวะ (ราย)</th>
                                 <th class="py-3 px-4 text-right">วันคาสายปัสสาวะ</th>
                                 <th class="py-3 px-4 text-right text-amber-600">DUR-CAUTI</th>
+                                <th class="py-3 px-4 text-right text-teal-600">ผู้ป่วยใส่เครื่องช่วยหายใจ (ราย)</th>
                                 <th class="py-3 px-4 text-right">วันเครื่องช่วยหายใจ</th>
                                 <th class="py-3 px-4 text-right text-teal-600">DUR-VAP</th>
+                                <th class="py-3 px-4 text-right text-red-600">ผู้ป่วยคาสายหลอดเลือด (ราย)</th>
                                 <th class="py-3 px-4 text-right">วันคาสายหลอดเลือด</th>
                                 <th class="py-3 px-4 text-right text-red-600">DUR-CLABSI</th>
                                 <th class="py-3 px-4 text-right">ผ่าตัด</th>
@@ -1300,7 +1303,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-23a</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-23b</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -4331,18 +4334,21 @@
             const wards = aggregateByWard(rows).sort((a, b) => b.patientDay - a.patientDay);
             const tbody = document.getElementById('serviceTableBody');
             tbody.innerHTML = '';
-            const T = { patientDay: 0, cathDay: 0, venDay: 0, lineDay: 0, op: 0 };
+            const T = { patientDay: 0, cathN: 0, cathDay: 0, venN: 0, venDay: 0, lineN: 0, lineDay: 0, op: 0 };
             wards.forEach(w => {
-                Object.keys(T).forEach(k => T[k] += w[k]);
+                Object.keys(T).forEach(k => T[k] += (w[k] || 0));
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50 transition-colors';
                 tr.innerHTML =
                     '<td class="py-3 px-4 font-medium text-slate-700">' + w.unit + '</td>' +
                     '<td class="py-3 px-4 text-right">' + Math.round(w.patientDay).toLocaleString() + '</td>' +
+                    '<td class="py-3 px-4 text-right text-amber-600">' + Math.round(w.cathN || 0).toLocaleString() + '</td>' +
                     '<td class="py-3 px-4 text-right">' + Math.round(w.cathDay).toLocaleString() + '</td>' +
                     '<td class="py-3 px-4 text-right text-amber-600">' + fmtRate(dur(w.cathDay, w.patientDay)) + '</td>' +
+                    '<td class="py-3 px-4 text-right text-teal-600">' + Math.round(w.venN || 0).toLocaleString() + '</td>' +
                     '<td class="py-3 px-4 text-right">' + Math.round(w.venDay).toLocaleString() + '</td>' +
                     '<td class="py-3 px-4 text-right text-teal-600">' + fmtRate(dur(w.venDay, w.patientDay)) + '</td>' +
+                    '<td class="py-3 px-4 text-right text-red-600">' + Math.round(w.lineN || 0).toLocaleString() + '</td>' +
                     '<td class="py-3 px-4 text-right">' + Math.round(w.lineDay).toLocaleString() + '</td>' +
                     '<td class="py-3 px-4 text-right text-red-600">' + fmtRate(dur(w.lineDay, w.patientDay)) + '</td>' +
                     '<td class="py-3 px-4 text-right">' + Math.round(w.op).toLocaleString() + '</td>';
@@ -4353,10 +4359,13 @@
             trT.innerHTML =
                 '<td class="py-3 px-4">รวมทั้งหมด</td>' +
                 '<td class="py-3 px-4 text-right">' + Math.round(T.patientDay).toLocaleString() + '</td>' +
+                '<td class="py-3 px-4 text-right text-amber-600">' + Math.round(T.cathN).toLocaleString() + '</td>' +
                 '<td class="py-3 px-4 text-right">' + Math.round(T.cathDay).toLocaleString() + '</td>' +
                 '<td class="py-3 px-4 text-right text-amber-600">' + fmtRate(dur(T.cathDay, T.patientDay)) + '</td>' +
+                '<td class="py-3 px-4 text-right text-teal-600">' + Math.round(T.venN).toLocaleString() + '</td>' +
                 '<td class="py-3 px-4 text-right">' + Math.round(T.venDay).toLocaleString() + '</td>' +
                 '<td class="py-3 px-4 text-right text-teal-600">' + fmtRate(dur(T.venDay, T.patientDay)) + '</td>' +
+                '<td class="py-3 px-4 text-right text-red-600">' + Math.round(T.lineN).toLocaleString() + '</td>' +
                 '<td class="py-3 px-4 text-right">' + Math.round(T.lineDay).toLocaleString() + '</td>' +
                 '<td class="py-3 px-4 text-right text-red-600">' + fmtRate(dur(T.lineDay, T.patientDay)) + '</td>' +
                 '<td class="py-3 px-4 text-right">' + Math.round(T.op).toLocaleString() + '</td>';
@@ -4365,12 +4374,14 @@
 
         function exportServiceCSV() {
             const dur = (dev, pd) => pd ? (dev / pd).toFixed(2) : '';
-            const head = ['หอผู้ป่วย', 'วันนอน', 'วันคาสายปัสสาวะ', 'DUR-CAUTI', 'วันเครื่องช่วยหายใจ', 'DUR-VAP', 'วันคาสายหลอดเลือด', 'DUR-CLABSI', 'ผ่าตัด'];
+            const head = ['หอผู้ป่วย', 'วันนอน', 'ผู้ป่วยคาสายปัสสาวะ(ราย)', 'วันคาสายปัสสาวะ', 'DUR-CAUTI', 'ผู้ป่วยใส่เครื่องช่วยหายใจ(ราย)', 'วันเครื่องช่วยหายใจ', 'DUR-VAP', 'ผู้ป่วยคาสายหลอดเลือด(ราย)', 'วันคาสายหลอดเลือด', 'DUR-CLABSI', 'ผ่าตัด'];
             const wards = aggregateByWard(getRowsForWards()).sort((a, b) => b.patientDay - a.patientDay);
             let csv = head.join(',') + '\n';
             wards.forEach(w => {
-                csv += [w.unit, Math.round(w.patientDay), Math.round(w.cathDay), dur(w.cathDay, w.patientDay),
-                        Math.round(w.venDay), dur(w.venDay, w.patientDay), Math.round(w.lineDay), dur(w.lineDay, w.patientDay),
+                csv += [w.unit, Math.round(w.patientDay),
+                        Math.round(w.cathN || 0), Math.round(w.cathDay), dur(w.cathDay, w.patientDay),
+                        Math.round(w.venN || 0), Math.round(w.venDay), dur(w.venDay, w.patientDay),
+                        Math.round(w.lineN || 0), Math.round(w.lineDay), dur(w.lineDay, w.patientDay),
                         Math.round(w.op)].join(',') + '\n';
             });
             const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
