@@ -1337,7 +1337,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29f</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29g</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -8268,7 +8268,7 @@
             const ys = new Set();
             Object.values(RISK_TARGETS).forEach(o => Object.keys(o || {}).forEach(k => { const m = ('' + k).match(/25\d\d/); if (m) ys.add(m[0]); }));
             const arr = [...ys].sort(); if (arr.length) return arr[arr.length - 1];
-            return String(new Date().getFullYear() + 543);
+            return String(FY_CURRENT);
         }
         // จัดข้อมูลเป็นบล็อกต่อ Site (คอลัมน์ระดับ site + รายไตรมาส Q1-Q4 + ทั้งปี)
         function officialSiteBlocks() {
@@ -9303,7 +9303,7 @@
                     '<p id="recSsiRiskDetail" class="text-[11px] text-slate-500 mt-1">คำนวณอัตโนมัติจาก ASA ≥3 · แผลปนเปื้อน/สกปรก · เวลาผ่าตัด &gt; P75 ของหัตถการ (0–3 คะแนน) · ผ่าตัดผ่านกล้อง ลบ 1</p></div>';
             }
             if (f.col === 'Year') {
-                const cur = new Date().getFullYear() + 543;
+                const cur = FY_CURRENT;   // ปีงบปัจจุบัน (ไม่ใช่ปีปฏิทิน)
                 const opts = (listVals && listVals.length) ? listVals : [String(cur + 1), String(cur), String(cur - 1), String(cur - 2)];
                 input = '<select data-col="Year" data-req="1" id="rec_year" class="' + base + '"><option value=""></option>' +
                     opts.map(o => '<option value="' + recEsc(o) + '">' + recEsc(o) + '</option>').join('') + '</select>';
@@ -9387,7 +9387,7 @@
         function bindRecordForm() {
             const monthSel = document.getElementById('rec_month');
             if (monthSel) monthSel.addEventListener('change', () => { const q = recQuarterOfMonth(monthSel.value); const qe = document.getElementById('rec_quarter'); if (qe) qe.value = q || ''; });
-            const y = document.querySelector('#recFormFields [data-col="Year"]'); if (y && !y.value) y.value = String(new Date().getFullYear() + 543);
+            const y = document.querySelector('#recFormFields [data-col="Year"]'); if (y && !y.value) y.value = String(FY_CURRENT);
             recInitChips(); // ช่องเลือกหลายโรค (UD)
             astRenderOrgs(); // วาดแผงเชื้อหลายตัว + ตารางผลไวต่อยา
             recComputeSsiRisk(); // คำนวณ SSI Risk Index ตั้งต้น
