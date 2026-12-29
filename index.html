@@ -1337,7 +1337,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29g</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29h</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -8849,7 +8849,7 @@
             { group: 'การติดเชื้อ', fields: [
                 { col: 'HAI', label: 'สถานะ HAI', type: 'select', opts: ['hai', 'no', 'ci'], req: 1 },
                 { col: 'SITE', label: 'ตำแหน่งติดเชื้อ (SITE)', type: 'text', datalist: 'site', ph: 'cauti, vap, hap, ...' },
-                { col: 'สิ่งส่ตรวจ1', label: 'สิ่งส่งตรวจ', type: 'text', ph: 'urine, sputum, ...' },
+                // สิ่งส่งตรวจย้ายไปจับคู่กับเชื้อแต่ละตัวในแผง "เชื้อ/ยา/ผลไวต่อยา (AST)" ด้านล่าง
                 { col: 'การมา', label: 'การมา (ที่มา/ส่งต่อ)', type: 'text' }
             ] },
             { group: 'อุปกรณ์ / วันที่', fields: [
@@ -8920,7 +8920,8 @@
             { grad: 'from-fuchsia-50', bd: 'border-fuchsia-100', bar: 'bg-fuchsia-500', tx: 'text-fuchsia-800' }
         ];
         const REC_DATALISTS = { units: [], pcts: [], org: [], titles: ['นาย', 'นาง', 'นางสาว', 'ด.ช.', 'ด.ญ.'], site: ['cauti', 'vap', 'hap', 'clabsi', 'ssi', 'uti', 'bsi', 'omphalitis'], mdr: ['mdr', 'cre', 'esbl', 'xdr', 'vre', 'mrsa'],
-            ud: ['HT', 'DM', 'DLP', 'CKD', 'ESRD', 'CAD', 'CHF', 'COPD', 'Asthma', 'Stroke', 'Cirrhosis', 'CA', 'HIV', 'TB', 'Gout', 'Thyroid', 'Dementia', 'BPH', 'Anemia', 'SLE', 'RA', 'Epilepsy', 'Parkinson', 'Bedridden', 'Obesity'] };
+            ud: ['HT', 'DM', 'DLP', 'CKD', 'ESRD', 'CAD', 'CHF', 'COPD', 'Asthma', 'Stroke', 'Cirrhosis', 'CA', 'HIV', 'TB', 'Gout', 'Thyroid', 'Dementia', 'BPH', 'Anemia', 'SLE', 'RA', 'Epilepsy', 'Parkinson', 'Bedridden', 'Obesity'],
+            specimen: ['urine', 'sputum', 'blood', 'pus', 'wound swab', 'tip (catheter)', 'CSF', 'stool', 'body fluid', 'tissue', 'throat swab', 'rectal swab', 'nasal swab', 'ETT', 'bronchial washing', 'bile', 'peritoneal fluid'] };
         // ค่าดรอปดาวน์อ่านสดจากแท็บ "List-ทะเบียน-1" (หัวคอลัมน์ = ชื่อฟิลด์, ค่าในคอลัมน์ = ตัวเลือก)
         const REC_LIST_SHEET = 'List-ทะเบียน-1';
         const REC_LIST_CSV_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(REC_LIST_SHEET);
@@ -9008,8 +9009,11 @@
                     ? '<span class="text-[10px] bg-emerald-100 text-emerald-700 rounded-lg px-1.5 py-0.5 whitespace-nowrap">หลัก</span>'
                     : '<span class="text-[10px] bg-sky-100 text-sky-700 rounded-lg px-1.5 py-0.5 whitespace-nowrap">เชื้อ ' + (k + 1) + '</span>';
                 const del = k === 0 ? '' : '<button type="button" class="recDelOrg text-rose-500 hover:text-rose-700 text-lg leading-none px-2" data-k="' + k + '" title="ลบเชื้อนี้">&times;</button>';
-                return '<div class="flex items-center gap-2">' + badge +
-                    '<input class="recOrgName flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400" data-k="' + k + '"' + dc + ' list="' + dl + '" placeholder="ชื่อเชื้อก่อโรค' + (k === 0 ? ' (หลัก)' : ' เพิ่ม') + '" value="' + recEsc(o.name || '') + '">' + del + '</div>';
+                // ช่องสิ่งส่งตรวจจับคู่กับเชื้อตัวนี้ (เชื้อหลักผูก data-col=สิ่งส่ตรวจ1 เพื่อลงบรรทัดเคสหลัก)
+                const specDc = k === 0 ? ' data-col="สิ่งส่ตรวจ1"' : '';
+                const specIn = '<input class="recOrgSpec border border-slate-200 rounded-xl px-2 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 w-32 sm:w-40" data-k="' + k + '"' + specDc + ' list="recdl_specimen" placeholder="สิ่งส่งตรวจ" value="' + recEsc(o.specimen || '') + '" title="สิ่งส่งตรวจของเชื้อตัวนี้">';
+                return '<div class="flex items-center gap-2 mb-1">' + badge +
+                    '<input class="recOrgName flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400" data-k="' + k + '"' + dc + ' list="' + dl + '" placeholder="ชื่อเชื้อก่อโรค' + (k === 0 ? ' (หลัก)' : ' เพิ่ม') + '" value="' + recEsc(o.name || '') + '">' + specIn + del + '</div>';
             }).join('');
             const headCols = REC_AST_ORGS.map((o, k) => '<th class="px-1.5 py-1 text-center font-medium text-slate-500 whitespace-nowrap">' + (k === 0 ? 'หลัก' : 'เชื้อ ' + (k + 1)) + '</th>').join('');
             const rowHtml = (d, i) => {
@@ -9037,6 +9041,7 @@
                 '<p class="text-[11px] text-slate-400 mt-1">เชื้อเพิ่มแต่ละตัวบันทึกเป็นอีก 1 บรรทัด ใช้ Unit/HN/SITE เดิม เว้น HAI/ชื่อ จึง<b>ไม่นับซ้ำเป็นเคส</b> แต่นับเป็นเชื้อของไซต์นั้น</p>';
             // ผูก event
             wrap.querySelectorAll('.recOrgName').forEach(inp => inp.addEventListener('input', () => { const k = +inp.dataset.k; if (REC_AST_ORGS[k]) REC_AST_ORGS[k].name = inp.value; recSaveDraft(); }));
+            wrap.querySelectorAll('.recOrgSpec').forEach(inp => inp.addEventListener('input', () => { const k = +inp.dataset.k; if (REC_AST_ORGS[k]) REC_AST_ORGS[k].specimen = inp.value; recSaveDraft(); }));
             wrap.querySelectorAll('.astSel').forEach(sel => sel.addEventListener('change', () => {
                 const i = +sel.dataset.drug, k = +sel.dataset.org; if (!REC_AST_ORGS[k]) return;
                 REC_AST_ORGS[k].ast = REC_AST_ORGS[k].ast || {};
@@ -9044,7 +9049,7 @@
                 if (k === 0) recomputeAst();
                 recSaveDraft();
             }));
-            const add = wrap.querySelector('#recAddOrg'); if (add) add.addEventListener('click', () => { REC_AST_ORGS.push({ name: '', ast: {} }); astRenderOrgs(); recSaveDraft(); });
+            const add = wrap.querySelector('#recAddOrg'); if (add) add.addEventListener('click', () => { REC_AST_ORGS.push({ name: '', ast: {}, specimen: '' }); astRenderOrgs(); recSaveDraft(); });
             const clr = wrap.querySelector('#recClearAst');
             if (clr) clr.addEventListener('click', () => recDoClearAst(true));
             wrap.querySelectorAll('.recDelOrg').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.k; REC_AST_ORGS.splice(k, 1); if (!REC_AST_ORGS.length) REC_AST_ORGS = [{ name: '', ast: {} }]; astRenderOrgs(); recomputeAst(); recSaveDraft(); }));
@@ -9260,12 +9265,12 @@
                     const orgs = r.organisms.length ? r.organisms : ['(เชื้อ?)'];
                     for (let k = 0; k < orgs.length; k++) {
                         const map = r.astOf(k);
-                        orgsAll.push({ name: orgs[k], ast: map });
+                        orgsAll.push({ name: orgs[k], ast: map, specimen: r.specimen || '' });
                         summary.push((orgsAll.length === 1 ? 'หลัก: ' : 'เพิ่ม: ') + orgs[k] + ' · ยา ' + Object.keys(map).length);
                     }
                 }
                 if (orgsAll.length) {
-                    REC_AST_ORGS = orgsAll.map(o => ({ name: o.name, ast: o.ast }));
+                    REC_AST_ORGS = orgsAll.map(o => ({ name: o.name, ast: o.ast, specimen: o.specimen || '' }));
                     astRenderOrgs();
                     recomputeAst();
                     recSaveDraft();
@@ -9537,7 +9542,7 @@
             if (!d) return;
             const cols = d.cols || {};
             Object.keys(cols).forEach(c => { const el = document.querySelector('#recFormFields [data-col="' + c + '"]'); if (el) el.value = cols[c]; });
-            if (d.orgs && d.orgs.length) { REC_AST_ORGS = d.orgs.map(o => ({ name: o.name || '', ast: o.ast || {} })); astRenderOrgs(); recomputeAst(); }
+            if (d.orgs && d.orgs.length) { REC_AST_ORGS = d.orgs.map(o => ({ name: o.name || '', ast: o.ast || {}, specimen: o.specimen || '' })); astRenderOrgs(); recomputeAst(); }
             if (recDraftMeaningful(d)) {
                 const st = document.getElementById('rec_status');
                 if (st) { st.innerHTML = '📝 กู้แบบร่างที่ค้างไว้ (ยังไม่บันทึก) — กรอกต่อหรือกด “ล้างฟอร์ม” เพื่อเริ่มใหม่'; st.className = 'text-xs text-amber-600'; }
@@ -9547,7 +9552,7 @@
         // เชื้อเพิ่ม (ตัวที่ 2 เป็นต้นไป) → {name, ast:คอลัมน์ชื่อยา/กลุ่มยา} สำหรับบันทึกเป็นบรรทัดต่อ
         function recExtraOrgs() {
             return REC_AST_ORGS.slice(1)
-                .map(o => ({ name: (o.name || '').trim(), ast: astMapToCols(o.ast || {}) }))
+                .map(o => ({ name: (o.name || '').trim(), ast: astMapToCols(o.ast || {}), specimen: (o.specimen || '').trim() }))
                 .filter(o => o.name);
         }
         function recRecord() {
@@ -9563,6 +9568,9 @@
             const keep = ['Unit', 'Unit2', 'PCT', 'Year', 'Quater', 'Month', 'HN', 'AN', 'SITE'];
             const row = {}; keep.forEach(k => { if (main[k]) row[k] = main[k]; });
             row['เชื้อก่อโรค'] = name;
+            // สิ่งส่งตรวจของเชื้อตัวนี้ (จับคู่กัน) — ถ้าไม่ระบุ ใช้ของเคสหลัก
+            const spec = (org && typeof org === 'object') ? (org.specimen || '') : '';
+            row['สิ่งส่ตรวจ1'] = spec || main['สิ่งส่ตรวจ1'] || '';
             if (ast) Object.keys(ast).forEach(k => { if (ast[k]) row[k] = ast[k]; });
             return row;
         }
@@ -9722,7 +9730,9 @@
                 if (el._flatpickr) { if (v) el._flatpickr.setDate(v, true); else el._flatpickr.clear(); }
                 else el.value = v;
             });
-            REC_AST_ORGS = (orgs && orgs.length) ? orgs.map(o => ({ name: o.name || '', ast: o.ast || {} })) : [{ name: '', ast: {} }];
+            REC_AST_ORGS = (orgs && orgs.length) ? orgs.map(o => ({ name: o.name || '', ast: o.ast || {}, specimen: o.specimen || '' })) : [{ name: '', ast: {}, specimen: '' }];
+            // เชื้อหลักผูกสิ่งส่งตรวจกับคอลัมน์ สิ่งส่ตรวจ1 ของเคส (astRenderOrgs จะ render ค่านี้)
+            if (REC_AST_ORGS[0] && !REC_AST_ORGS[0].specimen && full && full['สิ่งส่ตรวจ1']) REC_AST_ORGS[0].specimen = full['สิ่งส่ตรวจ1'];
             astRenderOrgs(); recomputeAst();
         }
         function recEditStart(i) {
