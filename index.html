@@ -1332,7 +1332,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29d</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29e</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9467,7 +9467,18 @@
                         lists[normKey(h)] = vals;
                         h.split(/[\s/|()]+/).forEach(tok => { const tk = normKey(tok); if (tk && !(tk in lists)) lists[tk] = vals; });
                     });
-                    if (Object.keys(lists).length) { REC_LISTS = lists; recListsLoaded = true; buildRecordForm(); bindRecordForm(); }
+                    if (Object.keys(lists).length) {
+                        // สแนปค่าที่ผู้ใช้พิมพ์ไว้ก่อน rebuild — กันชื่อ/HN ฯลฯ หายเมื่อ List โหลดเสร็จแล้วสร้างฟอร์มใหม่
+                        const _snap = {};
+                        document.querySelectorAll('#recFormFields [data-col]').forEach(el => { const v = (el.value || '').toString(); if (v) _snap[el.dataset.col] = v; });
+                        REC_LISTS = lists; recListsLoaded = true; buildRecordForm(); bindRecordForm();
+                        // คืนค่าที่พิมพ์ไว้กลับเข้าฟอร์มใหม่ (เชื้อ/AST เก็บใน state แยก ไม่โดน rebuild อยู่แล้ว)
+                        document.querySelectorAll('#recFormFields [data-col]').forEach(el => {
+                            const v = _snap[el.dataset.col]; if (v == null) return;
+                            if (el._flatpickr) { try { el._flatpickr.setDate(v, true); } catch (e) { el.value = v; } }
+                            else el.value = v;
+                        });
+                    }
                 }
             } catch (e) { /* เงียบ: ถ้าอ่านไม่ได้ ใช้พิมพ์เอง/ค่าตั้งต้น */ }
         }
