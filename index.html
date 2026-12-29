@@ -344,7 +344,8 @@
             </button>
             <button id="menuVerify" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-semibold text-left transition-colors text-slate-600 hover:bg-slate-100">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                ตรวจสอบสงสัยการติดเชื้อ
+                <span>ตรวจสอบสงสัยการติดเชื้อ</span>
+                <span id="verifyNavBadge" class="ml-auto hidden items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-bold shadow-sm" title="รายงานรอตรวจ">0</span>
             </button>
             <button id="menuSpecial" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-semibold text-left transition-colors text-slate-600 hover:bg-slate-100">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
@@ -1331,7 +1332,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29c</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29d</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -10056,6 +10057,25 @@
             if (/poa/.test(dx)) return { key: 'poa', label: 'ติดเชื้อจากที่อื่น (POA)', dot: '#0ea5e9', bg: 'bg-sky-50', bd: 'border-sky-200', badge: 'bg-sky-100 text-sky-700' };
             return { key: 'other', label: r['ผลการวินิจฉัย'], dot: '#64748b', bg: 'bg-slate-50', bd: 'border-slate-200', badge: 'bg-slate-100 text-slate-600' };
         }
+        // นับรายงานที่ "รอตรวจ/รอยืนยัน" ทั้งหมด (ไม่ขึ้นกับตัวกรอง = backlog จริง) สำหรับป้ายบนเมนู
+        function verifyPendingCount() {
+            return VERIFY_ROWS.filter(r => (r['หอผู้ป่วย'] || r['HN'] || r['ชื่อ-สกุลผู้ป่วย'] || '').toString().trim() !== '')
+                .filter(r => verifyStatus(r).key === 'pending').length;
+        }
+        let _verifyPrevPending = -1;
+        function updateVerifyNavBadge() {
+            const el = document.getElementById('verifyNavBadge'); if (!el) return;
+            const n = verifyPendingCount();
+            if (n > 0) {
+                el.textContent = n > 99 ? '99+' : n;
+                el.classList.remove('hidden'); el.classList.add('flex');
+                // เด้ง (badge-bump) เมื่อจำนวนเพิ่มขึ้นจากครั้งก่อน
+                if (_verifyPrevPending >= 0 && n > _verifyPrevPending) { el.classList.remove('badge-bump'); void el.offsetWidth; el.classList.add('badge-bump'); }
+            } else {
+                el.classList.add('hidden'); el.classList.remove('flex');
+            }
+            _verifyPrevPending = n;
+        }
         async function loadVerify(force) {
             const st = document.getElementById('verifyStatus');
             const of = document.getElementById('verifyOpenForm'); if (of) of.href = VERIFY_FORM_URL;
@@ -10098,6 +10118,7 @@
             // สรุปสถานะ
             const cnt = { pending: 0, hai: 0, nohai: 0, poa: 0, other: 0 };
             rows.forEach(r => cnt[verifyStatus(r).key]++);
+            updateVerifyNavBadge();   // อัปเดตป้าย "รอตรวจ" บนเมนู (เด้งเมื่อมีใหม่)
             // แถว KPI ซ้ำกับการ์ดสถานะพรีเมียมด้านล่าง → ซ่อนทิ้ง (เหลือการ์ดสถานะชุดเดียว)
             const kw = document.getElementById('verifyKpis');
             if (kw) { kw.innerHTML = ''; kw.hidden = true; }
@@ -10607,6 +10628,7 @@
                     new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')';
                 updateDashboard();
                 updateWardTable();
+                loadVerify();   // โหลดข้อมูลตรวจสอบเบื้องหลัง เพื่อให้ป้าย "รอตรวจ" บนเมนูขึ้นทันที
                 // ลิงก์แยก: ?menu=procedure (&form=MMW/HDU) → เปิดหน้าบันทึกหัตถการให้เลย
                 try { const mv = new URLSearchParams(location.search).get('menu'); if (mv && document.getElementById('menu' + mv.charAt(0).toUpperCase() + mv.slice(1))) switchView(mv); } catch (e) { }
             } catch (err) {
