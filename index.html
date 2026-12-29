@@ -1337,7 +1337,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29h</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29i</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -8935,7 +8935,8 @@
             'ประเภทการจำหนาย': ['DC type', 'discharge type'],
             'สาเหตุ Death': ['cause death', 'สาเหตุการเสียชีวิต'],
             'อวัยวะผ่าตัด': ['organ3', 'organ', 'organ2', 'organ4'],
-            'suture': ['ปิดแผล']
+            'suture': ['ปิดแผล'],
+            'สิ่งส่ตรวจ1': ['สิ่งส่งตรวจ1', 'สิ่งส่งตรวจ', 'สิ่งส่ตรวจ', 'specimen']
         };
         // หาคีย์ใน REC_LISTS ที่ตรงกับฟิลด์ (ลองชื่อตรง → ชื่อพ้อง → แต่ละคำของชื่อพ้อง)
         function recListKey(col) {
@@ -9003,6 +9004,9 @@
             if (!REC_AST_ORGS.length) REC_AST_ORGS = [{ name: '', ast: {} }];
             const lk = recListKey('เชื้อก่อโรค');
             const dl = lk ? REC_LIST_IDS[lk] : 'recdl_org';
+            // ดรอปดาวน์ "สิ่งส่งตรวจ" ดึงจากชีต (List) ถ้ามี มิฉะนั้นใช้ค่าตั้งต้น
+            const specLk = recListKey('สิ่งส่ตรวจ1');
+            const specDl = (specLk && REC_LIST_IDS[specLk]) ? REC_LIST_IDS[specLk] : 'recdl_specimen';
             const names = REC_AST_ORGS.map((o, k) => {
                 const dc = k === 0 ? ' data-col="เชื้อก่อโรค"' : '';
                 const badge = k === 0
@@ -9011,7 +9015,7 @@
                 const del = k === 0 ? '' : '<button type="button" class="recDelOrg text-rose-500 hover:text-rose-700 text-lg leading-none px-2" data-k="' + k + '" title="ลบเชื้อนี้">&times;</button>';
                 // ช่องสิ่งส่งตรวจจับคู่กับเชื้อตัวนี้ (เชื้อหลักผูก data-col=สิ่งส่ตรวจ1 เพื่อลงบรรทัดเคสหลัก)
                 const specDc = k === 0 ? ' data-col="สิ่งส่ตรวจ1"' : '';
-                const specIn = '<input class="recOrgSpec border border-slate-200 rounded-xl px-2 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 w-32 sm:w-40" data-k="' + k + '"' + specDc + ' list="recdl_specimen" placeholder="สิ่งส่งตรวจ" value="' + recEsc(o.specimen || '') + '" title="สิ่งส่งตรวจของเชื้อตัวนี้">';
+                const specIn = '<input class="recOrgSpec border border-slate-200 rounded-xl px-2 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 w-32 sm:w-40" data-k="' + k + '"' + specDc + ' list="' + specDl + '" placeholder="สิ่งส่งตรวจ" value="' + recEsc(o.specimen || '') + '" title="สิ่งส่งตรวจของเชื้อตัวนี้">';
                 return '<div class="flex items-center gap-2 mb-1">' + badge +
                     '<input class="recOrgName flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400" data-k="' + k + '"' + dc + ' list="' + dl + '" placeholder="ชื่อเชื้อก่อโรค' + (k === 0 ? ' (หลัก)' : ' เพิ่ม') + '" value="' + recEsc(o.name || '') + '">' + specIn + del + '</div>';
             }).join('');
