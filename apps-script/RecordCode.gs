@@ -124,6 +124,7 @@ function doPost(e) {
     if (body.action === 'addMonthly') return recAddMonthly_(body);   // บันทึกรายการหัตถการ/ยอดเดือน → แท็บ MMW/HDU (เดิม)
     if (body.action === 'addUnified') return recAddUnified_(body);    // บันทึกรวมทุกหน่วย → แท็บเดียว "หัตถการ"
     if (body.action === 'editCase') return recEditCase_(body);        // แก้ไขเคสเดิม (ค้นแถวจากค่าที่เคยบันทึก แล้วอัปเดต)
+    if (body.action === 'deleteCase') return recDeleteCase_(body);    // ลบเคส (ระบุแถวด้วยเลขแถว + ยืนยัน HN/Unit)
     if (body.action !== 'addCase') return recJson_({ ok: false, note: 'unknown action: ' + body.action });
     // รองรับทั้งบรรทัดเดียว (record) และหลายบรรทัด (records = เคส + เชื้อเพิ่มบรรทัดต่อ)
     const recs = Array.isArray(body.records) ? body.records : [body.record || {}];
@@ -202,6 +203,52 @@ function recEditCase_(body) {
   });
   sh.getRange(foundRow, 1, 1, lastCol).setValues([cur]);
   return recJson_({ ok: true, action: 'editCase', found: true, row: foundRow, via: via, matched: matched });
+}
+
+// ===== ลบเคส =====
+// body.row = เลขแถวจริงในชีต (แนะนำ), body.match = ค่าคอลัมน์ระบุตัว (Year/Month/Unit/HN/SITE/HAI)
+// ยืนยัน HN+Unit ให้ตรงก่อนลบเสมอ กันลบผิดแถว
+function recDeleteCase_(body) {
+  const match = body.match || {};
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(REC_SHEET);
+  if (!sh) return recJson_({ ok: false, note: 'ไม่พบแท็บ "' + REC_SHEET + '"' });
+  const lastCol = sh.getLastColumn();
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return recJson_({ ok: false, action: 'deleteCase', found: false, note: 'ไม่มีข้อมูลให้ลบ' });
+  const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(function (x) { return String(x).trim(); });
+  const hmap = {};
+  headers.forEach(function (h, i) { if (h !== '') hmap[recNorm_(h)] = i; });
+  const data = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  let foundRow = -1, via = '';
+  // (1) เลขแถวจริง → ยืนยัน HN+Unit ก่อน
+  const wantRow = parseInt(body.row, 10);
+  if (wantRow >= 2 && wantRow <= lastRow) {
+    const cand = data[wantRow - 2];
+    const hnIdx = hmap[recNorm_('HN')], unitIdx = hmap[recNorm_('Unit')];
+    let okRow = true;
+    if (hnIdx !== undefined && match.HN != null && String(match.HN).trim() !== '' &&
+      String(cand[hnIdx]).trim() !== String(match.HN).trim()) okRow = false;
+    if (okRow && unitIdx !== undefined && match.Unit != null && String(match.Unit).trim() !== '' &&
+      String(cand[unitIdx]).trim() !== String(match.Unit).trim()) okRow = false;
+    if (okRow) { foundRow = wantRow; via = 'row'; }
+  }
+  // (2) fallback: ค้นจากกุญแจระบุตัว (เจอแถวแรกที่ตรง)
+  if (foundRow < 0) {
+    const mkeys = Object.keys(match).filter(function (k) { return hmap[recNorm_(k)] !== undefined; });
+    if (!mkeys.length) return recJson_({ ok: false, action: 'deleteCase', found: false, note: 'ไม่มีคีย์ค้นหา' });
+    for (let r = 0; r < data.length; r++) {
+      let ok = true;
+      for (let i = 0; i < mkeys.length; i++) {
+        const idx = hmap[recNorm_(mkeys[i])];
+        if (String(data[r][idx]).trim() !== String(match[mkeys[i]]).trim()) { ok = false; break; }
+      }
+      if (ok) { foundRow = r + 2; via = 'key'; break; }
+    }
+  }
+  if (foundRow < 0) return recJson_({ ok: false, action: 'deleteCase', found: false, note: 'ไม่พบแถวที่ตรงกับรายการที่จะลบ' });
+  sh.deleteRow(foundRow);
+  return recJson_({ ok: true, action: 'deleteCase', found: true, row: foundRow, via: via });
 }
 
 // ===== แท็บรวมทุกหน่วย "หัตถการ" (union ของ MMW + HDU) =====

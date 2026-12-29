@@ -1323,7 +1323,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29a</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29b</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -9556,6 +9556,8 @@
             body.innerHTML = arr.map((r, i) => {
                 const when = r._local ? '<span class="text-emerald-600 font-medium">ใหม่</span>' : (r.rowNum ? ('#' + r.rowNum) : '');
                 const editBtn = '<button type="button" class="recEditBtn inline-flex items-center justify-center w-8 h-8 rounded-lg text-emerald-700 hover:bg-emerald-50 border border-emerald-200 transition-colors" title="แก้ไขรายการนี้" data-i="' + i + '">✏️</button>';
+                // ปุ่มลบ — เฉพาะแอดมิน และเฉพาะเคสที่อยู่ในชีตแล้ว (มีเลขแถว)
+                const delBtn = (admin && !r._local && r.rowNum) ? ' <button type="button" class="recDelBtn inline-flex items-center justify-center w-8 h-8 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors" title="ลบรายการนี้" data-i="' + i + '">🗑️</button>' : '';
                 const fullName = (((r.full && r.full['ชื่อ']) || '') + ' ' + ((r.full && r.full['สกุล']) || '')).trim();
                 const nameCell = admin ? esc(fullName || '—') : esc(recMaskName(fullName));
                 const hnCell = admin ? esc(r.HN) : esc(maskId(r.HN));
@@ -9568,9 +9570,64 @@
                     '<td class="py-2 px-4">' + esc(r.HAI) + '</td>' +
                     '<td class="py-2 px-4">' + esc(r.SITE) + '</td>' +
                     '<td class="py-2 px-4">' + esc(r.AMR) + '</td>' +
-                    '<td class="py-2 px-4 text-right">' + editBtn + '</td></tr>';
+                    '<td class="py-2 px-4 text-right whitespace-nowrap">' + editBtn + delBtn + '</td></tr>';
             }).join('');
             body.querySelectorAll('.recEditBtn').forEach(b => b.addEventListener('click', () => recEditStart(+b.dataset.i)));
+            body.querySelectorAll('.recDelBtn').forEach(b => b.addEventListener('click', () => recDeleteStart(+b.dataset.i)));
+        }
+        // ===== ลบเคส + Undo toast (optimistic) =====
+        // ลบออกจากลิสต์ทันที แสดง toast ให้กด "เลิกทำ" ได้ ~6 วิ · ถ้าไม่กด ค่อยยิงลบจริงที่ชีต
+        let recPendingDelete = null;   // { entry, index, timer }
+        function recDeleteStart(i) {
+            const arr = recRecentArr(); const e = arr[i]; if (!e) return;
+            if (recPendingDelete) recCommitDelete();   // มีอันค้างอยู่ → ยืนยันตัวเดิมก่อน
+            const index = arr.indexOf(e);
+            arr.splice(index, 1);                      // เอาออกจากลิสต์ทันที (optimistic)
+            renderRecentRecords();
+            recPendingDelete = { entry: e, index: index, timer: null };
+            const label = 'HN ' + (e.HN || '-') + ' · ' + (e.Unit || '-') + ' · ' + (e.SITE || '-');
+            recShowUndoToast('🗑️ ลบรายการแล้ว — ' + label, 6);
+            recPendingDelete.timer = setTimeout(recCommitDelete, 6000);
+        }
+        function recUndoDelete() {
+            if (!recPendingDelete) return;
+            clearTimeout(recPendingDelete.timer);
+            const arr = recRecentArr();
+            const idx = Math.min(recPendingDelete.index, arr.length);
+            arr.splice(idx, 0, recPendingDelete.entry);   // คืนกลับที่เดิม
+            recPendingDelete = null;
+            renderRecentRecords();
+            recHideUndoToast();
+        }
+        async function recCommitDelete() {
+            if (!recPendingDelete) return;
+            const e = recPendingDelete.entry; recPendingDelete = null;
+            recHideUndoToast();
+            const url = recSaveUrl(); if (!url) return;
+            try {
+                await fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'deleteCase', row: (e._local ? null : e.rowNum) || null, match: e.match || {} }) });
+            } catch (err) { /* no-cors: อ่านผลไม่ได้ ถือว่าส่งแล้ว */ }
+        }
+        function recShowUndoToast(msg, secs) {
+            let t = document.getElementById('recUndoToast');
+            if (!t) {
+                t = document.createElement('div'); t.id = 'recUndoToast';
+                t.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-800 text-white text-sm shadow-xl';
+                document.body.appendChild(t);
+            }
+            t.innerHTML = '<span id="recUndoMsg"></span>' +
+                '<button type="button" id="recUndoBtn" class="font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2">เลิกทำ</button>' +
+                '<span id="recUndoCount" class="text-slate-400 text-xs tabular-nums"></span>';
+            t.querySelector('#recUndoMsg').textContent = msg;
+            t.style.display = 'flex';
+            t.querySelector('#recUndoBtn').addEventListener('click', recUndoDelete);
+            let left = secs; const cEl = t.querySelector('#recUndoCount'); cEl.textContent = '(' + left + ')';
+            clearInterval(window._recUndoTick);
+            window._recUndoTick = setInterval(() => { left--; if (left <= 0) { clearInterval(window._recUndoTick); } cEl.textContent = left > 0 ? '(' + left + ')' : ''; }, 1000);
+        }
+        function recHideUndoToast() {
+            clearInterval(window._recUndoTick);
+            const t = document.getElementById('recUndoToast'); if (t) t.style.display = 'none';
         }
         // โหลดข้อมูลเคสเดิมกลับเข้าฟอร์มทั้งหมด (ทุกช่อง + เชื้อ/ผลไวต่อยา)
         function recLoadFull(full, orgs) {
