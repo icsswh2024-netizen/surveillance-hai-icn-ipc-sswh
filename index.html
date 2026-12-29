@@ -173,6 +173,11 @@
         .kpi-spark { position: absolute; left: 10px; right: 10px; bottom: 7px; height: 26px; z-index: 0; opacity: .5; pointer-events: none; }
         .kpi-chg { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 1px 6px; border-radius: 9999px;
             background: rgba(255,255,255,.22); font-weight: 700; font-size: 10px; line-height: 1.4; vertical-align: middle; }
+        /* ไฮไลต์ค่าผิดปกติ (เดือนล่าสุดพุ่งขึ้นผิดสังเกต) */
+        .kpi.kpi-alert { outline: 2px solid rgba(244,63,94,.9); outline-offset: 1px; animation: kpiAlertPulse 1.8s ease-in-out infinite; }
+        .kpi.kpi-alert::after { content: '⚠'; position: absolute; top: 6px; right: 8px; font-size: 13px; z-index: 2; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+        @keyframes kpiAlertPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(244,63,94,.55); } 50% { box-shadow: 0 0 0 7px rgba(244,63,94,0); } }
+        @media (prefers-reduced-motion: reduce) { .kpi.kpi-alert { animation: none; } }
 
         /* ===== Flatpickr: ธีมพรีเมียม (ขอบมน + เงานุ่ม + โทนเขียวมิ้นต์) ===== */
         .flatpickr-calendar {
@@ -1332,7 +1337,7 @@
                     </div>
                     <div class="flex gap-2 self-start">
                         <button id="btnPresent" class="text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium shadow-sm">▶ นำเสนอ</button>
-                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29e</span>
+                        <span id="buildStamp" class="text-[10px] text-slate-300 self-center select-all" title="เวอร์ชันไฟล์ที่โหลดอยู่">v2026-12-29f</span>
                         <button id="btnExportReport" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg transition-colors font-medium">ส่งออก CSV</button>
                         <button id="btnPrintReport" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg transition-colors font-medium">🖨️ พิมพ์/บันทึก PDF</button>
                     </div>
@@ -3582,6 +3587,11 @@
                     const prev = P >= 0 ? (series[P] || 0) : null;
                     const html = L >= 0 ? kpiChgBadge(cur, prev) : '';
                     if (html) rateP.insertAdjacentHTML('beforeend', ' ' + html);
+                    // ไฮไลต์ค่าผิดปกติ: เดือนล่าสุดพุ่งขึ้นผิดสังเกตเทียบเดือนก่อน
+                    const anomaly = (prev === 0 && cur >= 2) || (prev > 0 && cur > prev && (cur - prev) / prev >= 0.5 && cur >= 3);
+                    card.classList.toggle('kpi-alert', !!anomaly && L >= 0);
+                    if (anomaly && L >= 0) card.setAttribute('title', 'เพิ่มขึ้นผิดสังเกตเทียบเดือนก่อน (' + (prev || 0) + ' → ' + cur + ' เคส)');
+                    else card.removeAttribute('title');
                 }
             };
             Object.keys(KPI_SITE_MAP).forEach(id => paint(id, FISCAL_MONTHS.map(m => (byMonth[m] ? byMonth[m][KPI_SITE_MAP[id]] : 0) || 0)));
@@ -9778,6 +9788,19 @@
                     st.className = 'text-xs text-emerald-600';
                     if (typeof uiAlert === 'function') uiAlert('อัปเดตรายการเรียบร้อย ✅\nHN ' + (rec['HN'] || '-') + ' · หอ ' + (rec['Unit'] || '-') + ' · ' + (rec['SITE'] || '-'), { icon: '✅', okText: 'ตกลง' });
                     return;
+                }
+                // เตือนเคสซ้ำ: HN + SITE + เดือน + ปี ตรงกับที่มีอยู่แล้วในรายการ (กันลงซ้ำ)
+                if (typeof uiConfirm === 'function') {
+                    const nz = v => (v == null ? '' : v).toString().trim().toLowerCase();
+                    if (nz(rec['HN'])) {
+                        const dup = (REC_SERVER_ROWS || []).find(e => e && nz(e.HN) === nz(rec['HN']) && nz(e.SITE) === nz(rec['SITE']) && nz(e.Month) === nz(rec['Month']) && nz(e.Year) === nz(rec['Year']));
+                        if (dup) {
+                            const mL = (typeof MONTH_LABELS !== 'undefined' && MONTH_LABELS[rec['Month']]) ? MONTH_LABELS[rec['Month']] : rec['Month'];
+                            const go = await uiConfirm('⚠️ พบเคสซ้ำในรายการแล้ว:\nHN ' + (rec['HN'] || '-') + ' · หอ ' + (rec['Unit'] || '-') + ' · ' + (rec['SITE'] || '-') + ' · เดือน ' + (mL || '-') + '/' + (rec['Year'] || '-') + '\n\nต้องการบันทึกซ้ำอีกครั้งไหม?',
+                                { icon: '⚠️', okText: 'บันทึกซ้ำ', danger: true });
+                            if (!go) { st.textContent = 'ยกเลิกการบันทึก (เคสซ้ำ)'; st.className = 'text-xs text-slate-400'; return; }
+                        }
+                    }
                 }
                 const extra = rows.length - 1;
                 st.textContent = 'กำลังบันทึกลงชีต “ทะเบียน-1-2570”' + (extra ? ' (เคส + ' + extra + ' เชื้อเพิ่ม)' : '') + '...'; st.className = 'text-xs text-slate-500';
